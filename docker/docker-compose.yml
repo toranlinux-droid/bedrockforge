@@ -5,10 +5,21 @@ services:
       dockerfile: docker/Dockerfile
     container_name: bedrockforge
     restart: unless-stopped
-    env_file:
-      - .env
+    environment:
+      BEDROCKFORGE_PIN: "${BEDROCKFORGE_PIN:-change-me-to-a-strong-random-pin}"
+      BEDROCKFORGE_HOST: "0.0.0.0"
+      BEDROCKFORGE_PORT: "${BEDROCKFORGE_PORT:-8080}"
+      BEDROCKFORGE_SERVER: "${BEDROCKFORGE_SERVER:-default}"
     ports:
       - "19132:19132/udp"
-      - "8080:8080/tcp"
+      - "19133:19133/udp"
+      - "${BEDROCKFORGE_PORT:-8080}:${BEDROCKFORGE_PORT:-8080}/tcp"
     volumes:
-      - ./data:/opt/bedrockforge/data
+      - mcserver:/root/mcserver
+      - bedrockforge_servers:/root/bedrockforge_servers
+      - xbox:/root/xbox
+
+volumes:
+  mcserver:
+  bedrockforge_servers:
+  xbox:

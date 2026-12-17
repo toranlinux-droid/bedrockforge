@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""BedrockForge v30.0 - control panel for Minecraft Bedrock Dedicated Server.
+"""BedrockForge v36.0 - control panel for Minecraft Bedrock Dedicated Server.
 
 Desktop GUI (Tkinter), headless mode (--headless) and Docker share this one file.
-v30.0 is a bug-fix release; see README.md for the change list.
+See README.md for the change list.
 """
 import os, sys, io, re, json, time, shutil, socket, struct, signal, secrets, hmac, queue, threading, subprocess, zipfile, tempfile
 import urllib.request, urllib.error
@@ -10,7 +10,7 @@ from urllib.parse import unquote_plus
 from collections import deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = "35.1"
+VERSION = "36.0"
 HEADLESS = "--headless" in sys.argv
 
 HAVE_TK = False
@@ -110,7 +110,13 @@ def set_prop(d, k, v):
 def list_instances():
     out = ["default"]
     try:
-        out += sorted(n for n in os.listdir(SERVERS_DIR) if os.path.isdir(os.path.join(SERVERS_DIR, n)))
+        base = os.path.realpath(SERVERS_DIR)
+        out += sorted(
+            n for n in os.listdir(SERVERS_DIR)
+            if os.path.isdir(os.path.join(SERVERS_DIR, n))
+            and not os.path.islink(os.path.join(SERVERS_DIR, n))
+            and os.path.commonpath((base, os.path.realpath(os.path.join(SERVERS_DIR, n)))) == base
+        )
     except OSError:
         pass
     return out
@@ -118,8 +124,23 @@ def list_instances():
 def resolve_dir(name):
     if name in ("", "default", None):
         return HOME_DIR
-    safe = os.path.basename(name)
-    return os.path.join(SERVERS_DIR, safe)
+    raw = str(name)
+    if "/" in raw or "\\" in raw:
+        return HOME_DIR
+    safe = os.path.basename(raw)
+    if safe in ("", ".", ".."):
+        return HOME_DIR
+    base = os.path.realpath(SERVERS_DIR)
+    path = os.path.join(base, safe)
+    if os.path.islink(path):
+        return HOME_DIR
+    candidate = os.path.realpath(path)
+    try:
+        if os.path.commonpath((base, candidate)) != base:
+            return HOME_DIR
+    except ValueError:
+        return HOME_DIR
+    return candidate
 
 MODS = [("Furniture Pack", "bf_furniture"), ("VeinMiner", "bf_veinminer"), ("TreeCapitator", "bf_treecap"),
         ("Death Graves", "bf_deathgraves"), ("Land Claims", "bf_claims"), ("Health Bar", "bf_healthbar"),
@@ -280,9 +301,9 @@ def all_bcast_targets(xbox_ip=""):
             targets.add(tip.rsplit(".", 1)[0] + ".255")
     return sorted(targets)
 
-def lan_announce(port, xbox_ip=""):
+def lan_announce(port, xbox_ip="", server_dir=None):
     """Multi-subnet broadcast + direct unicast RakNet LAN discovery to Xbox IP."""
-    set_prop(HOME_DIR, "enable-lan-visibility", "true")
+    set_prop(server_dir or HOME_DIR, "enable-lan-visibility", "true")
     pong = raknet_pong(port)
     if not pong:
         return False, "waiting for server pong on localhost"
@@ -469,10 +490,16 @@ class ServerCore:
     def update_engine(self):
         if self.running:
             return False, "Stop the server before updating the Bedrock engine"
-        self.backup("pre_update")
+        backup_path, backup_message = self.backup("pre_update")
+        if os.path.isdir(os.path.join(self.dir, "worlds")) and not backup_path:
+            return False, f"Engine update cancelled: {backup_message}"
         plat = "serverBedrockWindows" if os.name == "nt" else "serverBedrockLinux"
+        tmp = None
         try:
-            req = urllib.request.Request("https://minecraft-services.net", headers={"User-Agent": UA})
+            req = urllib.request.Request(
+                "https://net-secondary.minecraft-services.net/api/v1.0/download/links",
+                headers={"User-Agent": UA},
+            )
             links = json.loads(urllib.request.urlopen(req, timeout=20).read()).get("result", {}).get("links", [])
             url = next(x["downloadUrl"] for x in links if x.get("downloadType") == plat)
             tmp = tempfile.mkdtemp(prefix="bf_upd_")
@@ -487,10 +514,15 @@ class ServerCore:
                 src, dst = os.path.join(ex, name), os.path.join(self.dir, name)
                 if os.path.isdir(src): shutil.copytree(src, dst, dirs_exist_ok=True)
                 else: shutil.copy2(src, dst)
-            shutil.rmtree(tmp, ignore_errors=True)
+            engine = os.path.join(self.dir, "bedrock_server.exe" if os.name == "nt" else "bedrock_server")
+            if os.name != "nt" and os.path.isfile(engine):
+                os.chmod(engine, 0o755)
             return True, f"Updated engine from {os.path.basename(url)}"
         except Exception as e:
             return False, f"Engine update failed: {e}"
+        finally:
+            if tmp:
+                shutil.rmtree(tmp, ignore_errors=True)
 
     # -- backups
     @property
@@ -1426,7 +1458,7 @@ class BedrockForge:
         if self.lan_on and self.core.running and self.core.ready:
             port = int(self.getp("server-port") or 19132)
             def go():
-                ok, msg = lan_announce(port, self.xbox_ip_v.get().strip())
+                ok, msg = lan_announce(port, self.xbox_ip_v.get().strip(), self.core.dir)
                 if (ok, msg) != self.lan_state: self.lan_state = (ok, msg); self.q.put(("log", f"[LAN] {msg}"))
             self.in_thread(go)
         self.r.after(3000, self._lan_loop)

@@ -1,6 +1,6 @@
 <p align="center"><img src="assets/logo.png" width="140" alt="BedrockForge Logo"></p>
 
-# BedrockForge (v35.1)
+# BedrockForge (v36.0)
 
 Cross-platform desktop, headless, and Docker control panel for Minecraft Bedrock Dedicated Servers—built for ChromeOS, Arch Linux, Debian/Ubuntu, Fedora, and Windows.
 
@@ -16,3 +16,9 @@ Cross-platform desktop, headless, and Docker control panel for Minecraft Bedrock
 - **Linux / ChromeOS:** `./scripts/install.sh && ./scripts/launch.sh`
 - **Windows:** `.\scripts\install.ps1; .\scripts\launch.bat`
 - **Docker:** `docker compose -f docker/docker-compose.yml up -d --build`
+
+## v36.0 bug-fix update
+- Fix server-instance path handling and prevent symlinked instances from escaping the configured server directory.
+- Correct the Bedrock engine update endpoint, preserve update backups, and clean temporary files.
+- Repair Docker paths, persistent server volumes, port configuration, and installer behavior.
+- Fix Xbox Broadcast downloads and prevent duplicate desktop launches.
