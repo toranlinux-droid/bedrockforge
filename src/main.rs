@@ -1,3 +1,4 @@
+mod discord;
 mod api_extra;
 mod files;
 mod server;
@@ -91,6 +92,8 @@ async fn api_save_cfg(State(st): State<Arc<ServerState>>, Json(patch): Json<Valu
         let mut cfg = st.cfg.write().await;
         if let Some(v) = patch["watchdog"].as_bool() { cfg.watchdog = v; }
         if let Some(v) = patch["lan_broadcast"].as_bool() { cfg.lan_broadcast = v; }
+        if let Some(v) = patch["discord_enabled"].as_bool() { cfg.discord_enabled = v; }
+        if let Some(v) = patch["auto_backup_hours"].as_u64() { cfg.auto_backup_hours = v; }
         if let Some(v) = patch["discord_webhook"].as_str() { cfg.discord_webhook = v.into(); }
         if let Some(v) = patch["discord_token"].as_str() { cfg.discord_token = v.into(); }
         if let Some(v) = patch["discord_channel"].as_str() { cfg.discord_channel = v.into(); }
@@ -212,7 +215,9 @@ fn main() {
                 .route("/api/backups", get(api_backups))
                 .route("/api/backups/create", post(api_backup_create))
                 .route("/api/backups/dl", get(api_backup_dl))
+                .route("/api/backups/restore", post(api_extra::api_backup_restore))
                 .route("/api/backups/delete", post(api_extra::api_backup_delete))
+                .route("/api/discord/test", post(api_extra::api_discord_test))
                 .route("/api/engine/update", post(api_engine_update))
                 .route("/api/files/list", get(api_files_list))
                 .route("/api/files/read", get(api_files_read))

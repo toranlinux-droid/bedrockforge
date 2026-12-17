@@ -111,3 +111,25 @@ pub async fn api_backup_delete(State(st): State<Arc<ServerState>>, Json(b): Json
         Err(e) => Json(json!({ "error": e })),
     }
 }
+
+pub async fn api_backup_restore(State(st): State<Arc<ServerState>>, Json(b): Json<FileReq>) -> Json<Value> {
+    if *st.running.read().await {
+        let _ = st.stop_server().await;
+    }
+    let dir = st.active_dir().await;
+    match files::restore_backup(&dir, &b.file) {
+        Ok(msg) => {
+            st.push_log(format!("[Backup] {msg}")).await;
+            Json(json!({ "message": msg }))
+        }
+        Err(e) => Json(json!({ "error": e })),
+    }
+}
+
+pub async fn api_discord_test(State(st): State<Arc<ServerState>>) -> Json<Value> {
+    let hook = st.cfg.read().await.discord_webhook.clone();
+    match crate::discord::send_webhook(&hook, "✅ **BedrockForge v38.1** Discord Webhook connected!").await {
+        Ok(()) => Json(json!({ "message": "Test message sent to Discord!" })),
+        Err(e) => Json(json!({ "error": e })),
+    }
+}

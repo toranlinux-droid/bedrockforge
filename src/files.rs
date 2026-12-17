@@ -222,3 +222,37 @@ pub async fn update_bedrock_engine(root: &Path) -> Result<String, String> {
 
     Ok(format!("Updated Bedrock engine from {}", dl_url.rsplit('/').next().unwrap_or("archive")))
 }
+
+pub fn restore_backup(root: &Path, filename: &str) -> Result<String, String> {
+    let bak_path = safe_path(&root.join("backups"), filename)?;
+    if !bak_path.is_file() {
+        return Err("Backup file not found".into());
+    }
+    let worlds = root.join("worlds");
+    if worlds.is_dir() {
+        let ts = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
+        let stash = root.join(format!("worlds_pre_restore_{ts}"));
+        fs::rename(&worlds, &stash).map_err(|e| e.to_string())?;
+    }
+    let file = fs::File::open(&bak_path).map_err(|e| e.to_string())?;
+    let mut archive = ZipArchive::new(file).map_err(|e| e.to_string())?;
+    for i in 0..archive.len() {
+        let mut entry = archive.by_index(i).map_err(|e| e.to_string())?;
+        let rel = match entry.enclosed_name() {
+            Some(p) => p.to_path_buf(),
+            None => continue,
+        };
+        let dst = root.join(&rel);
+        if entry.is_dir() {
+            let _ = fs::create_dir_all(&dst);
+        } else {
+            if let Some(p) = dst.parent() { let _ = fs::create_dir_all(p); }
+            let mut out_f = fs::File::create(&dst).map_err(|e| e.to_string())?;
+            std::io::copy(&mut entry, &mut out_f).map_err(|e| e.to_string())?;
+        }
+    }
+    Ok(format!("Restored backup {filename}"))
+}

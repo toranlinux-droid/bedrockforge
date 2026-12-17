@@ -129,6 +129,8 @@ async function saveCfg() {
   await api("/api/cfg", {
     watchdog: document.getElementById("c-wd").checked,
     lan_broadcast: document.getElementById("c-lan").checked,
+    discord_enabled: document.getElementById("c-dsc").checked,
+    auto_backup_hours: Number(document.getElementById("bakAuto").value || 0),
     discord_webhook: document.getElementById("d-hook").value,
     discord_token: document.getElementById("d-tok").value,
     discord_channel: document.getElementById("d-chan").value,
@@ -148,10 +150,12 @@ async function switchInst(name) {
 
 async function loadBaks() {
   const d = await api("/api/backups");
-  document.getElementById("bakList").innerHTML = d.length ? d.map(b => '<div class="bak-row"><span>' + b.name + ' (' + (b.size / 1048576).toFixed(1) + ' MB)</span><div class="row"><a class="btn b" style="text-decoration:none" href="/api/backups/dl?file=' + encodeURIComponent(b.name) + '">Download</a><button class="btn r" onclick="delBak(\'' + b.name + '\')">Delete</button></div></div>').join("") : '<div style="color:#64748b;text-align:center;padding:30px">No backups yet — click + Create Backup above.</div>';
+  document.getElementById("bakList").innerHTML = d.length ? d.map(b => '<div class="bak-row"><span>' + b.name + ' (' + (b.size / 1048576).toFixed(1) + ' MB)</span><div class="row"><a class="btn b" style="text-decoration:none" href="/api/backups/dl?file=' + encodeURIComponent(b.name) + '">Download</a><button class="btn t" onclick="restBak(\'' + b.name + '\')">Restore</button><button class="btn r" onclick="delBak(\'' + b.name + '\')">Delete</button></div></div>').join("") : '<div style="color:#64748b;text-align:center;padding:30px">No backups yet — click + Create Backup above.</div>';
 }
 
 async function mkBak() { const r = await api("/api/backups/create", {}); alert(r.message || r.error); loadBaks(); }
+async function restBak(file) { if (!confirm("Restore " + file + "? Current world will be archived first.")) return; const r = await api("/api/backups/restore", { file }); alert(r.message || r.error); }
+async function testDiscord() { await saveCfg(); const r = await api("/api/discord/test", {}); alert(r.message || r.error); }
 async function delBak(file) { if (!confirm("Delete " + file + "?")) return; await api("/api/backups/delete", { file }); loadBaks(); }
 async function updEngine() { if (!confirm("Stop server and update Bedrock engine?")) return; const r = await api("/api/engine/update", {}); alert(r.message || r.error); }
 
@@ -197,6 +201,8 @@ async function init() {
   document.getElementById("instSel").innerHTML = init.instances.map(i => '<option ' + (i === init.cfg.instance ? "selected" : "") + '>' + i + '</option>').join("");
   document.getElementById("c-wd").checked = init.cfg.watchdog;
   document.getElementById("c-lan").checked = init.cfg.lan_broadcast;
+  document.getElementById("c-dsc").checked = !!init.cfg.discord_enabled;
+  document.getElementById("bakAuto").value = String(init.cfg.auto_backup_hours || 0);
   document.getElementById("d-hook").value = init.cfg.discord_webhook || "";
   document.getElementById("d-tok").value = init.cfg.discord_token || "";
   document.getElementById("d-chan").value = init.cfg.discord_channel || "";
