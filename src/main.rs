@@ -228,11 +228,8 @@ async fn main() {
         let u = url.clone();
         tokio::spawn(async move {
             tokio::time::sleep(std::time::Duration::from_millis(300)).await;
-            let app_arg = format!("--app={u}");
-            let launched = ["google-chrome", "chromium", "chromium-browser"]
-                .iter()
-                .any(|bin| std::process::Command::new(bin).args([&app_arg, "--window-size=1140,680"]).spawn().is_ok());
-            if !launched { let _ = std::process::Command::new("xdg-open").arg(&u).spawn(); }
+            let _ = std::process::Command::new("garcon-url-handler").arg(&u).spawn()
+                .or_else(|_| std::process::Command::new("xdg-open").arg(&u).spawn());
         });
     }
 
