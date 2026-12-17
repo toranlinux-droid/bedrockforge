@@ -2,6 +2,8 @@
 
 # BedrockForge (v36.4)
 
+> **Status Notice (Beta):** BedrockForge is currently in **Beta** (v20.0+). All releases prior to **v20.0** were **Alpha** builds. Expect active feature development and occasional rough edges as we work toward v37+.
+
 Cross-platform desktop, headless, and Docker control panel for Minecraft Bedrock Dedicated Servers—built for ChromeOS, Arch Linux, Debian/Ubuntu, Fedora, and Windows.
 
 <p align="center"><img src="assets/preview.png" width="760" alt="BedrockForge v31.0 Dashboard"></p>

@@ -799,7 +799,7 @@ button{cursor:pointer;transition:.15s}button:hover{filter:brightness(1.15)}.g{ba
 .bak{display:flex;justify-content:space-between;align-items:center;background:#050507;border:1px solid #1e2433;border-radius:12px;padding:8px 12px;margin-top:6px;font:12px ui-monospace,monospace}
 .chip{background:#161922;border:1px solid #1e2433;border-radius:99px;padding:5px 12px;display:inline-flex;gap:8px;align-items:center;margin:3px}
 </style>
-<div class=top><div class=row><span class=brand>BEDROCKFORGE v__VER__</span><span id=st>...</span></div>
+<div class=top><div class=row><span class=brand>BEDROCKFORGE v__VER__ <small style="background:#f59e0b;color:#050507;padding:2px 7px;border-radius:99px;font-size:10px;vertical-align:middle">BETA</small></span><span id=st>...</span></div>
 <div class=row><button class=g onclick="act('start')">▶ Start</button><button class=r onclick="act('stop')">⏹ Stop</button><button class=b onclick="act('backup')">💾 Backup</button><button onclick="act('logout')">Log out</button></div></div>
 <div class=card><h2>Live Console & Quick Actions</h2>
 <div class=row><button onclick="sc('time set day')">☀️ Day</button><button onclick="sc('weather clear')">🌤️ Clear</button><button onclick="sc('list')">📋 List</button><button onclick="sc('gamerule keepinventory true')">🎒 KeepInv ON</button><button onclick="sc('gamerule mobgriefing false')">🛡️ NoGrief</button></div>
@@ -1365,7 +1365,7 @@ class BedrockForge:
                 except tk.TclError: pass
                 break
         tk.Label(brand, text="BEDROCKFORGE", fg=ACC, bg=SIDE, font=("Sans", 10, "bold")).pack(side=tk.LEFT)
-        tk.Label(self.side, text=f"  v{VERSION} PRO SUITE", fg="#64748b", bg=SIDE, font=("Monospace", 8, "bold")).pack(anchor="w", padx=12, pady=(0, 10))
+        tk.Label(self.side, text=f"  v{VERSION} BETA", fg="#64748b", bg=SIDE, font=("Monospace", 8, "bold")).pack(anchor="w", padx=12, pady=(0, 10))
         self.nav_ind = tk.Canvas(self.side, width=5, height=26, bg=SIDE, highlightthickness=0, bd=0)
         self.nav_ind.ind = make_rr(5, 26, 2, ACC, SIDE); self.nav_ind.create_image(0, 0, anchor="nw", image=self.nav_ind.ind); self.nav_ind.place(x=4, y=74)
         self.nav_btns, self.pages = {}, {}
