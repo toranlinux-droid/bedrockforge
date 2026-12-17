@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""BedrockForge v36.0 - control panel for Minecraft Bedrock Dedicated Server.
+"""BedrockForge v36.1 - control panel for Minecraft Bedrock Dedicated Server.
 
 Desktop GUI (Tkinter), headless mode (--headless) and Docker share this one file.
 See README.md for the change list.
@@ -10,7 +10,7 @@ from urllib.parse import unquote_plus
 from collections import deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = "36.0"
+VERSION = "36.1"
 HEADLESS = "--headless" in sys.argv
 
 HAVE_TK = False
@@ -141,6 +141,34 @@ def resolve_dir(name):
     except ValueError:
         return HOME_DIR
     return candidate
+
+
+def safe_srv_path(root_dir, rel_path=''):
+    base = os.path.realpath(root_dir)
+    clean = str(rel_path or '').replace('\\', '/').lstrip('/')
+    target = os.path.realpath(os.path.join(base, clean))
+    if os.path.commonpath((base, target)) != base:
+        raise ValueError('Invalid path outside server directory')
+    return target
+
+def list_srv_files(root_dir, rel_path=''):
+    target = safe_srv_path(root_dir, rel_path)
+    if not os.path.isdir(target):
+        raise ValueError('Directory not found')
+    base = os.path.realpath(root_dir)
+    entries = []
+    for name in sorted(os.listdir(target), key=lambda n: (not os.path.isdir(os.path.join(target, n)), n.lower())):
+        full = os.path.join(target, name)
+        if os.path.islink(full): continue
+        is_dir = os.path.isdir(full)
+        try:
+            st = os.stat(full)
+            sz = 0 if is_dir else st.st_size
+        except OSError:
+            sz = 0
+        entries.append({'name': name, 'rel': os.path.relpath(full, base).replace('\\', '/'), 'is_dir': is_dir, 'size': sz})
+    cur_rel = '' if target == base else os.path.relpath(target, base).replace('\\', '/')
+    return {'cwd': cur_rel, 'entries': entries}
 
 MODS = [("Furniture Pack", "bf_furniture"), ("VeinMiner", "bf_veinminer"), ("TreeCapitator", "bf_treecap"),
         ("Death Graves", "bf_deathgraves"), ("Land Claims", "bf_claims"), ("Health Bar", "bf_healthbar"),
@@ -779,6 +807,21 @@ button{cursor:pointer;transition:.15s}button:hover{filter:brightness(1.15)}.g{ba
 <div class=card><h2>Online Players & Allowlist</h2><div id=pl style="margin-bottom:10px;color:#94a3b8">No players online</div>
 <div class=row><input id=gt placeholder="Gamertag to whitelist..."><button class=g onclick=wl('add')>+ Whitelist</button><button class=r onclick=wl('remove')>- Remove</button></div></div>
 <div class=card><h2>World Backups (One-Click Download)</h2><div id=baks style="color:#94a3b8">Loading...</div></div>
+<div class=card><h2>File Manager (Pterodactyl Style)</h2>
+<div class=row style="margin-bottom:8px">
+<button onclick="fNav('')">Root</button>
+<button onclick="fUp()">Up</button>
+<span id=fcwd style="font:12px ui-monospace,monospace;color:#00f5d4;padding:4px 8px">/</span>
+<button class=g onclick="fNewFile()">+ File</button>
+<button class=b onclick="fNewDir()">+ Folder</button>
+</div>
+<div id=flist style="color:#94a3b8">Loading files...</div>
+<div id=fed style="display:none;margin-top:12px;border-top:1px solid #1e2433;padding-top:12px">
+<div class=row style="justify-content:space-between;margin-bottom:6px"><b id=fed_name style="color:#00f5d4;font-family:ui-monospace,monospace"></b>
+<div class=row><button class=g onclick="fSave()">Save</button><button onclick="document.getElementById('fed').style.display='none'">Close</button></div></div>
+<textarea id=fed_txt style="width:100%;height:240px;background:#050507;color:#e2e8f0;border:1px solid #1e2433;border-radius:12px;padding:10px;font:12px ui-monospace,monospace"></textarea>
+</div></div>
+
 <script>
 const H={'X-BF':'1','Content-Type':'application/json'};let since=0;
 async function api(p,b){const r=await fetch(p,b?{method:'POST',headers:H,body:JSON.stringify(b)}:{headers:H});if(r.status==401){location.reload();return null}return r.json()}
@@ -795,7 +838,19 @@ st.style.color=s.ready?'#00ff87':s.running?'#f59e0b':'#f43f5e';
 document.getElementById('pl').innerHTML=s.players.length?s.players.map(p=>`<span class=chip><b>${p}</b><button onclick="sc('op \"${p}\"')">Op</button><button class=r onclick="sc('kick \"${p}\"')">Kick</button></span>`).join(''):'No players online'}
 const l=await api('/api/log?since='+since);if(l){const el=document.getElementById('log');const stick=el.scrollTop+el.clientHeight>=el.scrollHeight-30;
 for(const x of l.lines)el.appendChild(document.createTextNode(x[1]+'\n'));since=l.next;if(stick)el.scrollTop=el.scrollHeight}}
-tick();loadBaks();setInterval(tick,1500);setInterval(loadBaks,10000);
+let fCwd='',fEditPath='';
+function fmtSz(b){return b>=1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB'}
+async function fNav(p){fCwd=p||'';const d=await api('/api/files/list?path='+encodeURIComponent(fCwd));if(!d||d.error)return;
+document.getElementById('fcwd').textContent='/'+d.cwd;const el=document.getElementById('flist');
+el.innerHTML=d.entries.length?d.entries.map(e=>{const q=e.rel.replace(/'/g,"\\'");const act=e.is_dir?'<button class=b onclick="fNav(\''+q+'\')">Open</button>':'<button class=b onclick="fOpen(\''+q+'\')">Edit</button><a href="/api/files/download?path='+encodeURIComponent(e.rel)+'" style="color:#00f5d4;text-decoration:none;font-weight:700;padding:0 6px">DL</a>';return '<div class=bak><span>'+(e.is_dir?'[DIR]':'[FILE]')+' <b>'+e.name+'</b> '+(e.is_dir?'':'('+fmtSz(e.size)+')')+'</span><span class=row>'+act+'<button class=r onclick="fDel(\''+q+'\')">Del</button></span></div>'}).join(''):'Empty folder.'}
+function fUp(){if(!fCwd)return;const parts=fCwd.split('/');parts.pop();fNav(parts.join('/'))}
+async function fOpen(p){const d=await api('/api/files/read?path='+encodeURIComponent(p));if(!d||d.error){alert(d?d.error:'Cannot open file');return}
+fEditPath=p;document.getElementById('fed_name').textContent=p;document.getElementById('fed_txt').value=d.content;document.getElementById('fed').style.display='block'}
+async function fSave(){if(!fEditPath)return;const d=await api('/api/files/write',{path:fEditPath,content:document.getElementById('fed_txt').value});if(d&&d.ok){alert('Saved!');fNav(fCwd)}else alert(d?d.error:'Save failed')}
+async function fNewFile(){const n=prompt('New file name (e.g. notes.txt):');if(!n)return;const rel=(fCwd?fCwd+'/':'')+n;const d=await api('/api/files/write',{path:rel,content:''});if(d&&d.ok){fNav(fCwd);fOpen(rel)}else alert(d?d.error:'Failed')}
+async function fNewDir(){const n=prompt('New folder name:');if(!n)return;const rel=(fCwd?fCwd+'/':'')+n;const d=await api('/api/files/mkdir',{path:rel});if(d&&d.ok)fNav(fCwd);else alert(d?d.error:'Failed')}
+async function fDel(p){if(!confirm('Delete '+p+'?'))return;const d=await api('/api/files/delete',{path:p});if(d&&d.ok){if(fEditPath===p)document.getElementById('fed').style.display='none';fNav(fCwd)}else alert(d?d.error:'Delete failed')}
+tick();loadBaks();fNav('');setInterval(tick,1500);setInterval(loadBaks,10000);
 </script>"""
 
 class WebPanel:
@@ -842,6 +897,33 @@ class WebPanel:
                 path, _, qs = self.path.partition("?")
                 if path == "/":
                     return self._send(200, PANEL_HTML.replace("__VER__", VERSION) if self._authed() else LOGIN_HTML.replace("__ERR__", ""))
+                if path == "/api/files/list" and self._authed():
+                    m = re.search(r"path=([^&]*)", qs)
+                    rel = unquote_plus(m.group(1)) if m else ""
+                    try: return self._json(list_srv_files(panel.get_core().dir, rel))
+                    except ValueError as e: return self._json({"error": str(e)}, 400)
+                if path == "/api/files/read" and self._authed():
+                    m = re.search(r"path=([^&]+)", qs)
+                    rel = unquote_plus(m.group(1)) if m else ""
+                    try:
+                        fp = safe_srv_path(panel.get_core().dir, rel)
+                        if not os.path.isfile(fp) or os.path.getsize(fp) > 512 * 1024:
+                            return self._json({"error": "File too large or not a regular file"}, 400)
+                        with open(fp, "r", encoding="utf-8", errors="replace") as f:
+                            return self._json({"path": rel, "content": f.read()})
+                    except ValueError as e:
+                        return self._json({"error": str(e)}, 400)
+                if path == "/api/files/download" and self._authed():
+                    m = re.search(r"path=([^&]+)", qs)
+                    rel = unquote_plus(m.group(1)) if m else ""
+                    try:
+                        fp = safe_srv_path(panel.get_core().dir, rel)
+                        if os.path.isfile(fp):
+                            with open(fp, "rb") as f: data = f.read()
+                            return self._send(200, data, "application/octet-stream", [("Content-Disposition", f'attachment; filename="{os.path.basename(fp)}"')])
+                    except ValueError:
+                        pass
+                    return self._json({"error": "not found"}, 404)
                 if path == "/api/backups/download" and self._authed():
                     m = re.search(r"file=([^&]+)", qs)
                     fn = os.path.basename(unquote_plus(m.group(1))) if m else ""
@@ -895,6 +977,35 @@ class WebPanel:
                 if self.path == "/api/backup":
                     threading.Thread(target=lambda: core.log("[Backup] " + core.backup()[1]), daemon=True).start()
                     return self._json({"ok": True})
+                if self.path == "/api/files/write":
+                    try:
+                        d = json.loads(self._body(512 * 1024) or b"{}")
+                        fp = safe_srv_path(panel.get_core().dir, d.get("path", ""))
+                        os.makedirs(os.path.dirname(fp), exist_ok=True)
+                        with open(fp, "w", encoding="utf-8") as f:
+                            f.write(str(d.get("content", "")))
+                        return self._json({"ok": True})
+                    except Exception as e:
+                        return self._json({"error": str(e)}, 400)
+                if self.path == "/api/files/mkdir":
+                    try:
+                        d = json.loads(self._body() or b"{}")
+                        fp = safe_srv_path(panel.get_core().dir, d.get("path", ""))
+                        os.makedirs(fp, exist_ok=True)
+                        return self._json({"ok": True})
+                    except Exception as e:
+                        return self._json({"error": str(e)}, 400)
+                if self.path == "/api/files/delete":
+                    try:
+                        d = json.loads(self._body() or b"{}")
+                        fp = safe_srv_path(panel.get_core().dir, d.get("path", ""))
+                        if fp == os.path.realpath(panel.get_core().dir):
+                            return self._json({"error": "Cannot delete server root"}, 400)
+                        if os.path.isdir(fp): shutil.rmtree(fp)
+                        elif os.path.isfile(fp): os.remove(fp)
+                        return self._json({"ok": True})
+                    except Exception as e:
+                        return self._json({"error": str(e)}, 400)
                 if self.path == "/api/logout":
                     with panel.lock: panel.sessions.pop(self._token(), None)
                     return self._json({"ok": True})
@@ -951,30 +1062,30 @@ THEMES = {
     "Gold Bastion": ("#080704", "#120f08", "#1a160c", "#f59e0b", "#362d18"),
 }
 LANGS = {
-    "EN": ("Console","Sliders","Discord","Access","Backups","Add-Ons","World","Config"),
-    "ES": ("Consola","Controles","Discord","Acceso","Copias","Mods","Mundo","Ajustes"),
-    "FR": ("Console","Réglages","Discord","Accès","Sauvegardes","Mods","Monde","Config"),
-    "DE": ("Konsole","Regler","Discord","Zugang","Backups","Mods","Welt","Config"),
-    "PT": ("Console","Controles","Discord","Acesso","Backups","Mods","Mundo","Config"),
-    "IT": ("Console","Controlli","Discord","Accesso","Backup","Mod","Mondo","Config"),
-    "NL": ("Console","Regelaars","Discord","Toegang","Back-ups","Mods","Wereld","Config"),
-    "PL": ("Konsola","Suwaki","Discord","Dostęp","Kopie","Mody","Świat","Opcje"),
-    "SV": ("Konsol","Reglage","Discord","Åtkomst","Backuper","Moddar","Värld","Konfig"),
-    "NO": ("Konsoll","Brytere","Discord","Tilgang","Backups","Mods","Verden","Konfig"),
-    "DA": ("Konsol","Kontrol","Discord","Adgang","Backups","Mods","Verden","Konfig"),
-    "FI": ("Konsoli","Säätimet","Discord","Pääsy","Varmuusk.","Modit","Maailma","Asetukset"),
-    "TR": ("Konsol","Ayarlar","Discord","Erişim","Yedekler","Modlar","Dünya","Yapıland."),
-    "RU": ("Консоль","Слайдеры","Discord","Доступ","Бэкапы","Моды","Мир","Конфиг"),
-    "UK": ("Консоль","Слайдери","Discord","Доступ","Бекапи","Моди","Світ","Конфіг"),
-    "JA": ("コンソール","設定バー","Discord","アクセス","バックアップ","アドオン","ワールド","構成"),
-    "KO": ("콘솔","슬라이더","Discord","접근제어","백업","애드온","월드","설정"),
-    "ZH": ("控制台","滑块设置","Discord","权限雷达","备份","模组中心","世界","配置"),
-    "HI": ("कंसोल","स्लाइडर","Discord","एक्सेस","बैकअप","मॉड्स","वर्ल्ड","कॉन्फ़िग"),
-    "AR": ("الطرفية","التحكم","ديسكورد","الوصول","النسخ","الإضافات","العالم","الإعدادات"),
-    "VI": ("Bảng lệnh","Thanh trượt","Discord","Truy cập","Sao lưu","Mod","Thế giới","Cấu hình"),
-    "ID": ("Konsol","Kontrol","Discord","Akses","Cadangan","Mod","Dunia","Konfig"),
-    "CS": ("Konzole","Posuvníky","Discord","Přístup","Zálohy","Módy","Svět","Konfig"),
-    "RO": ("Consolă","Glisoare","Discord","Acces","Backup","Moduri","Lume","Config"),
+    "EN": ("Console","Sliders","Discord","Access","Backups","Add-Ons","World","Config","Files"),
+    "ES": ("Consola","Controles","Discord","Acceso","Copias","Mods","Mundo","Ajustes","Archivos"),
+    "FR": ("Console","Réglages","Discord","Accès","Sauvegardes","Mods","Monde","Config","Fichiers"),
+    "DE": ("Konsole","Regler","Discord","Zugang","Backups","Mods","Welt","Config","Dateien"),
+    "PT": ("Console","Controles","Discord","Acesso","Backups","Mods","Mundo","Config","Arquivos"),
+    "IT": ("Console","Controlli","Discord","Accesso","Backup","Mod","Mondo","Config","File"),
+    "NL": ("Console","Regelaars","Discord","Toegang","Back-ups","Mods","Wereld","Config","Bestanden"),
+    "PL": ("Konsola","Suwaki","Discord","Dostęp","Kopie","Mody","Świat","Opcje","Pliki"),
+    "SV": ("Konsol","Reglage","Discord","Åtkomst","Backuper","Moddar","Värld","Konfig","Filer"),
+    "NO": ("Konsoll","Brytere","Discord","Tilgang","Backups","Mods","Verden","Konfig","Filer"),
+    "DA": ("Konsol","Kontrol","Discord","Adgang","Backups","Mods","Verden","Konfig","Files"),
+    "FI": ("Konsoli","Säätimet","Discord","Pääsy","Varmuusk.","Modit","Maailma","Asetukset","Files"),
+    "TR": ("Konsol","Ayarlar","Discord","Erişim","Yedekler","Modlar","Dünya","Yapıland.","Files"),
+    "RU": ("Консоль","Слайдеры","Discord","Доступ","Бэкапы","Моды","Мир","Конфиг","Files"),
+    "UK": ("Консоль","Слайдери","Discord","Доступ","Бекапи","Моди","Світ","Конфіг","Files"),
+    "JA": ("コンソール","設定バー","Discord","アクセス","バックアップ","アドオン","ワールド","構成","Files"),
+    "KO": ("콘솔","슬라이더","Discord","접근제어","백업","애드온","월드","설정","Files"),
+    "ZH": ("控制台","滑块设置","Discord","权限雷达","备份","模组中心","世界","配置","Files"),
+    "HI": ("कंसोल","स्लाइडर","Discord","एक्सेस","बैकअप","मॉड्स","वर्ल्ड","कॉन्फ़िग","Files"),
+    "AR": ("الطرفية","التحكم","ديسكورد","الوصول","النسخ","الإضافات","العالم","الإعدادات","Files"),
+    "VI": ("Bảng lệnh","Thanh trượt","Discord","Truy cập","Sao lưu","Mod","Thế giới","Cấu hình","Files"),
+    "ID": ("Konsol","Kontrol","Discord","Akses","Cadangan","Mod","Dunia","Konfig","Files"),
+    "CS": ("Konzole","Posuvníky","Discord","Přístup","Zálohy","Módy","Svět","Konfig","Files"),
+    "RO": ("Consolă","Glisoare","Discord","Acces","Backup","Moduri","Lume","Config","Files"),
 }
 
 UI_STR = {
@@ -1233,7 +1344,7 @@ class BedrockForge:
         self.nav_ind = tk.Canvas(self.side, width=5, height=26, bg=SIDE, highlightthickness=0, bd=0)
         self.nav_ind.ind = make_rr(5, 26, 2, ACC, SIDE); self.nav_ind.create_image(0, 0, anchor="nw", image=self.nav_ind.ind); self.nav_ind.place(x=4, y=74)
         self.nav_btns, self.pages = {}, {}
-        for i, (k, ic, nm) in enumerate(zip(("con","dash","dsc","acc","bak","add","wld","cfg"), ["▸","◈","◉","◈","▣","❖","◎","⚙"], names)):
+        for i, (k, ic, nm) in enumerate(zip(("con","dash","dsc","acc","bak","add","wld","cfg","fil"), ["▸","◈","◉","◈","▣","❖","◎","⚙","▤"], names)):
             b = tk.Label(self.side, text=f"  {ic}   {nm}", anchor="w", padx=14, pady=8, bg=SIDE, fg="#cbd5e1", font=("Sans", 9, "bold"), cursor="hand2")
             b.pack(fill=tk.X); b.bind("<Button-1>", lambda e, key=k, y=74+i*34: self.show_page(key, y))
             b.bind("<Enter>", lambda e, w=b, key=k: w.config(bg=CARD) if getattr(self, "cur_page", "") != key else None)
@@ -1372,6 +1483,19 @@ class BedrockForge:
             tk.Label(cell, text=self.tr(lbl), fg="#e2e8f0", bg=CARD, font=("Sans", 9)).pack(side=tk.LEFT)
             init = rules.get(k, True) if kind == "rule" else self.getp(k).lower() == "true"
             SlideSwitch(cell, initial=init, command=(lambda v, key=k: self.set_rule(key, v)) if kind == "rule" else (lambda v, key=k: self.setp(key, str(v).lower())), on_col=ACC, bg_col=CARD).pack(side=tk.RIGHT)
+        # 9 files (Pterodactyl-style file manager)
+        p = page("fil"); fh = tk.Frame(p, bg=CARD); fh.pack(fill=tk.X, pady=(0, 8))
+        tk.Label(fh, text="SERVER FILE MANAGER", fg=ACC, bg=CARD, font=("Sans", 11, "bold")).pack(side=tk.LEFT)
+        PillButton(fh, text="+ New File", command=self.fm_new_file, bg="#16a34a", w=96, h=28, parent_bg=CARD).pack(side=tk.RIGHT, padx=3)
+        PillButton(fh, text="+ Folder", command=self.fm_new_dir, bg="#0284c7", w=88, h=28, parent_bg=CARD).pack(side=tk.RIGHT, padx=3)
+        PillButton(fh, text="Upload", command=self.fm_upload, bg="#4f46e5", w=82, h=28, parent_bg=CARD).pack(side=tk.RIGHT, padx=3)
+        fb = tk.Frame(p, bg=CARD); fb.pack(fill=tk.X, pady=(0, 8))
+        PillButton(fb, text="Root", command=lambda: self.fm_nav(""), bg="#1e293b", w=68, h=26, parent_bg=CARD).pack(side=tk.LEFT, padx=(0, 4))
+        PillButton(fb, text="Up", command=self.fm_up, bg="#1e293b", w=58, h=26, parent_bg=CARD).pack(side=tk.LEFT, padx=(0, 8))
+        self.fm_cwd = ""
+        self.fm_path_lbl = tk.Label(fb, text="/", fg=ACC, bg=BG, padx=10, pady=4, font=("Monospace", 9, "bold"))
+        self.fm_path_lbl.pack(side=tk.LEFT, fill=tk.X, expand=True)
+        self.fm_wrap = tk.Frame(p, bg=CARD); self.fm_wrap.pack(fill=tk.BOTH, expand=True)
         self.show_page("con", 74); self.refresh_status()
 
     # -- navigation
@@ -1383,6 +1507,7 @@ class BedrockForge:
         if key == "cfg":
             for k, v in self.cfg_vars.items(): v.set(self.getp(k))
         if key == "bak": self.ref_bak()
+        if key == "fil": self.fm_nav(getattr(self, "fm_cwd", ""))
         pg = self.pages[key]; pg.pack(fill=tk.BOTH, expand=True, pady=(16, 0))
         self._slide_page(pg, 16); self._slide_nav(ty)
     def _slide_page(self, pg, pad):
@@ -1529,6 +1654,114 @@ class BedrockForge:
         try: self.log(f"[ModHub] {install_pack(self.core.dir, src)}")
         except (OSError, ValueError, KeyError) as e: self.log(f"[ModHub] {label} failed: {e}")
         self._build_ui(); self.show_page("add", 74 + 5 * 34)
+    def fm_nav(self, rel=""):
+        BG, SIDE, CARD, ACC, BRD = self.C
+        try:
+            data = list_srv_files(self.core.dir, rel)
+        except ValueError as e:
+            self.log(f"[Files] {e}"); return
+        self.fm_cwd = data["cwd"]
+        self.fm_path_lbl.config(text="/" + self.fm_cwd)
+        for w in self.fm_wrap.winfo_children(): w.destroy()
+        entries = data["entries"][:12]
+        if not entries:
+            tk.Label(self.fm_wrap, text="Empty directory.", fg="#64748b", bg=CARD, font=("Sans", 9)).pack(pady=30); return
+        for ent in entries:
+            sz = "DIR" if ent["is_dir"] else (f"{ent['size']/1048576:.1f} MB" if ent["size"] >= 1048576 else f"{max(1, ent['size']//1024)} KB")
+            icon = "[DIR]" if ent["is_dir"] else "[FILE]"
+            row = tk.Canvas(self.fm_wrap, width=835, height=36, bg=CARD, highlightthickness=0, bd=0); row.pack(pady=2)
+            row.bg_img = make_rr(835, 36, 10, BG, CARD, BRD, 1); row.create_image(0, 0, anchor="nw", image=row.bg_img)
+            row.create_text(14, 18, anchor="w", text=f"{icon}  {ent['name']}   ({sz})", fill="#e2e8f0", font=("Monospace", 9, "bold"))
+            if ent["is_dir"]:
+                ob = PillButton(row, text="Open", command=lambda r=ent["rel"]: self.fm_nav(r), bg="#0284c7", w=68, h=24, parent_bg=BG)
+                row.create_window(676, 18, anchor="e", window=ob)
+            else:
+                eb = PillButton(row, text="Edit", command=lambda r=ent["rel"]: self.fm_edit(r), bg="#16a34a", w=68, h=24, parent_bg=BG)
+                row.create_window(676, 18, anchor="e", window=eb)
+            rb = PillButton(row, text="Rename", command=lambda r=ent["rel"], n=ent["name"]: self.fm_rename(r, n), bg="#334155", w=74, h=24, parent_bg=BG)
+            db = PillButton(row, text="Del", command=lambda r=ent["rel"]: self.fm_delete(r), bg="#e11d48", w=54, h=24, parent_bg=BG)
+            row.create_window(756, 18, anchor="e", window=rb); row.create_window(818, 18, anchor="e", window=db)
+
+    def fm_up(self):
+        if not getattr(self, "fm_cwd", ""): return
+        self.fm_nav("/".join(self.fm_cwd.split("/")[:-1]))
+
+    def fm_edit(self, rel):
+        BG, SIDE, CARD, ACC, BRD = self.C
+        try:
+            fp = safe_srv_path(self.core.dir, rel)
+            if os.path.getsize(fp) > 512 * 1024:
+                messagebox.showwarning("Too Large", "Files larger than 512 KB cannot be opened in the inline editor."); return
+            with open(fp, "r", encoding="utf-8", errors="replace") as f:
+                content = f.read()
+        except Exception as e:
+            self.log(f"[Files] read error: {e}"); return
+        win = tk.Toplevel(self.r); win.title(f"Edit: {rel}"); win.geometry("760x520"); win.configure(bg=BG)
+        top = tk.Frame(win, bg=CARD, padx=12, pady=8); top.pack(fill=tk.X)
+        tk.Label(top, text=f"/{rel}", fg=ACC, bg=CARD, font=("Monospace", 10, "bold")).pack(side=tk.LEFT)
+        txt = tk.Text(win, bg=BG, fg="#e2e8f0", insertbackground=ACC, font=("Monospace", 10), bd=0, padx=12, pady=10)
+        txt.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
+        txt.insert("1.0", content)
+        def save():
+            try:
+                with open(fp, "w", encoding="utf-8") as f:
+                    f.write(txt.get("1.0", "end-1c"))
+                self.log(f"[Files] Saved /{rel}"); win.destroy(); self.fm_nav(self.fm_cwd)
+            except Exception as e:
+                messagebox.showerror("Save Failed", str(e))
+        PillButton(top, text="Save File", command=save, bg="#16a34a", w=100, h=28, parent_bg=CARD).pack(side=tk.RIGHT)
+
+    def fm_new_file(self):
+        name = simpledialog.askstring("New File", "File name (e.g. rules.txt):", parent=self.r)
+        if not name: return
+        rel = f"{self.fm_cwd}/{name}".lstrip("/")
+        try:
+            fp = safe_srv_path(self.core.dir, rel)
+            with open(fp, "w", encoding="utf-8") as f: f.write("")
+            self.fm_nav(self.fm_cwd); self.fm_edit(rel)
+        except Exception as e:
+            messagebox.showerror("Error", str(e))
+
+    def fm_new_dir(self):
+        name = simpledialog.askstring("New Folder", "Folder name:", parent=self.r)
+        if not name: return
+        rel = f"{self.fm_cwd}/{name}".lstrip("/")
+        try:
+            os.makedirs(safe_srv_path(self.core.dir, rel), exist_ok=True)
+            self.fm_nav(self.fm_cwd)
+        except Exception as e:
+            messagebox.showerror("Error", str(e))
+
+    def fm_upload(self):
+        src = filedialog.askopenfilename(title="Select file to upload into server folder")
+        if not src: return
+        rel = f"{self.fm_cwd}/{os.path.basename(src)}".lstrip("/")
+        try:
+            shutil.copy2(src, safe_srv_path(self.core.dir, rel))
+            self.log(f"[Files] Uploaded /{rel}"); self.fm_nav(self.fm_cwd)
+        except Exception as e:
+            messagebox.showerror("Upload Failed", str(e))
+
+    def fm_rename(self, rel, old_name):
+        new_name = simpledialog.askstring("Rename", f"New name for {old_name}:", initialvalue=old_name, parent=self.r)
+        if not new_name or new_name == old_name: return
+        new_rel = f"{self.fm_cwd}/{new_name}".lstrip("/")
+        try:
+            os.rename(safe_srv_path(self.core.dir, rel), safe_srv_path(self.core.dir, new_rel))
+            self.fm_nav(self.fm_cwd)
+        except Exception as e:
+            messagebox.showerror("Rename Failed", str(e))
+
+    def fm_delete(self, rel):
+        if not messagebox.askyesno("Delete", f"Delete /{rel}?"): return
+        try:
+            fp = safe_srv_path(self.core.dir, rel)
+            if os.path.isdir(fp): shutil.rmtree(fp)
+            elif os.path.isfile(fp): os.remove(fp)
+            self.log(f"[Files] Deleted /{rel}"); self.fm_nav(self.fm_cwd)
+        except Exception as e:
+            messagebox.showerror("Delete Failed", str(e))
+
     def open_web(self):
         try:
             if not self.web:
