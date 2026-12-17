@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""BedrockForge v36.3 - control panel for Minecraft Bedrock Dedicated Server.
+"""BedrockForge v36.4 - control panel for Minecraft Bedrock Dedicated Server.
 
 Desktop GUI (Tkinter), headless mode (--headless) and Docker share this one file.
 See README.md for the change list.
@@ -10,7 +10,7 @@ from urllib.parse import unquote_plus
 from collections import deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = "36.3"
+VERSION = "36.4"
 HEADLESS = "--headless" in sys.argv
 
 HAVE_TK = False
@@ -1317,6 +1317,14 @@ class BedrockForge:
     AUTO_TR["VI"] = {"Update Engine":"Cập nhật Engine","Off":"Tắt","Save & Send Test":"Lưu & Thử","Keep Inventory":"Giữ Túi Đồ","Generate New World":"Tạo Thế Giới Mới","Server Name":"Tên Máy Chủ","Max Players":"Người Chơi Tối Đa","View Distance":"Tầm Nhìn","Send":"Gửi","SERVER FILE MANAGER":"QUẢN LÝ TỆP","New File":"Tệp Mới","Folder":"Thư Mục","Root":"Gốc","Edit":"Sửa","Rename":"Đổi Tên","Del":"Xóa","Save File":"Lưu Tệp","Restore":"Khôi Phục","Delete":"Xóa","Survival":"Sinh Tồn","Creative":"Sáng Tạo","Adventure":"Phiêu Lưu"}
     AUTO_TR["ID"] = {"Update Engine":"Perbarui Engine","Off":"Mati","Save & Send Test":"Simpan & Tes","Keep Inventory":"Simpan Inventaris","Generate New World":"Buat Dunia Baru","Server Name":"Nama Server","Max Players":"Maks. Pemain","View Distance":"Jarak Pandang","Send":"Kirim","SERVER FILE MANAGER":"MANAJER FILE","New File":"File Baru","Folder":"Folder","Root":"Root","Edit":"Edit","Rename":"Ubah Nama","Del":"Hapus","Save File":"Simpan","Restore":"Pulihkan","Delete":"Hapus","Survival":"Survival","Creative":"Kreatif","Adventure":"Petualangan"}
     for _c, _fm in [("RU",{"Send":"Отправить","SERVER FILE MANAGER":"ФАЙЛОВЫЙ МЕНЕДЖЕР","New File":"Новый файл","Folder":"Папка","Root":"Корень","Edit":"Изменить","Rename":"Переименовать","Del":"Удалить","Save File":"Сохранить","Restore":"Восстановить","Delete":"Удалить"}),("JA",{"Send":"送信","SERVER FILE MANAGER":"ファイル管理","New File":"新規ファイル","Folder":"フォルダ","Root":"ルート","Edit":"編集","Rename":"名前変更","Del":"削除","Save File":"保存","Restore":"復元","Delete":"削除"}),("KO",{"Send":"전송","SERVER FILE MANAGER":"파일 관리자","New File":"새 파일","Folder":"폴더","Root":"루트","Edit":"편집","Rename":"이름 변경","Del":"삭제","Save File":"저장","Restore":"복원","Delete":"삭제"}),("ZH",{"Send":"发送","SERVER FILE MANAGER":"文件管理器","New File":"新建文件","Folder":"文件夹","Root":"根目录","Edit":"编辑","Rename":"重命名","Del":"删除","Save File":"保存","Restore":"恢复","Delete":"删除"})]: AUTO_TR[_c].update(_fm)
+    AUTO_TR["NO"].update({"Discord Live Bridge":"Discord Live-bro","Allow Cheats":"Tillat juks","Device Local IP:":"Enhetens lokale IP:","Xbox Local IP (Direct LAN Unicast):":"Xbox lokal IP:","Get Xbox Broadcast":"Hent Xbox Broadcast","Auto-Crash Watchdog":"Auto-krasj vakt","Allowlist Whitelist":"Hviteliste","Xbox Live Auth (online-mode)":"Xbox Live-autentisering","Xbox Friends Broadcast":"Xbox-venner kringkasting","Whitelist Player":"Hvitelist spiller","Op Player":"Gi Op til spiller","Scan Coordinates":"Skann koordinater","TP All to Coordinates":"TP alle","Import .mcaddon / .mcpack":"Importer Add-On","Save World Seed":"Lagre verdensfrø","Mob Griefing":"Mob-ødeleggelse","Fire Spread":"Brannspredning","Natural Regen":"Naturlig regen.","Show Coordinates":"Vis koordinater","Daylight Cycle":"Dagslyssyklus","Weather Cycle":"Værsyklus","World Type:":"Verdenstype:","Check UDP 19132":"Sjekk UDP 19132","Copy DNS":"Kopier DNS","Copy LAN IP":"Kopier LAN-IP","XBOX & LAN DIRECT CONNECT":"XBOX & LAN DIREKTE","LAN Broadcast":"LAN-kringkasting","IPv4 Port":"IPv4-port","IPv6 Port":"IPv6-port","Tick Distance (4-12)":"Tick-avstand (4-12)","Server Threads":"Servertråder","Compression Bytes":"Komprimering","Join Role:":"Rolle:","Movement:":"Bevegelse:","Chat:":"Chat:","Force Gamemode":"Tving spillmodus","Player vs Player (PvP)":"PvP","Spawn Hostile Mobs":"Fiendtlige mobs","Enable Command Blocks":"Kommandoblokker","Disk Free":"Ledig disk","Send ➤":"Send ➤","+ New File":"+ Ny fil","+ Folder":"+ Mappe","Upload":"Last opp","Up":"Opp","Empty directory.":"Tom mappe.","Open":"Åpne","No backups yet — click + Create Backup above.":"Ingen sikkerhetskopier ennå."})
+    for _c in ("SV","DA","FI"): AUTO_TR[_c].update({k:v for k,v in AUTO_TR["NO"].items() if k not in ("Update Engine","Off","Save & Send Test","Keep Inventory","Generate New World","Server Name","Max Players","View Distance","SERVER FILE MANAGER","Root","Edit","Rename","Del","Save File","Restore","Delete")})
+    AUTO_TR["ES"].update({"Discord Live Bridge":"Puente Discord","Allow Cheats":"Permitir trucos","Send ➤":"Enviar ➤","SERVER FILE MANAGER":"GESTOR DE ARCHIVOS","+ New File":"+ Nuevo archivo","+ Folder":"+ Carpeta","Upload":"Subir","Root":"Raíz","Up":"Subir","Empty directory.":"Carpeta vacía.","Open":"Abrir","Edit":"Editar","Rename":"Renombrar","Del":"Borrar","Save File":"Guardar","Restore":"Restaurar","Delete":"Eliminar","No backups yet — click + Create Backup above.":"Sin copias de seguridad aún."})
+    AUTO_TR["FR"].update({"Discord Live Bridge":"Pont Discord","Allow Cheats":"Autoriser triches","Send ➤":"Envoyer ➤","SERVER FILE MANAGER":"GESTIONNAIRE DE FICHIERS","+ New File":"+ Nouveau fichier","+ Folder":"+ Dossier","Upload":"Importer","Root":"Racine","Up":"Haut","Empty directory.":"Dossier vide.","Open":"Ouvrir","Edit":"Modifier","Rename":"Renommer","Del":"Suppr","Save File":"Enregistrer","Restore":"Restaurer","Delete":"Supprimer","No backups yet — click + Create Backup above.":"Aucune sauvegarde."})
+    AUTO_TR["DE"].update({"Discord Live Bridge":"Discord-Brücke","Allow Cheats":"Cheats erlauben","Send ➤":"Senden ➤","SERVER FILE MANAGER":"DATEIMANAGER","+ New File":"+ Neue Datei","+ Folder":"+ Ordner","Upload":"Hochladen","Root":"Stamm","Up":"Hoch","Empty directory.":"Leerer Ordner.","Open":"Öffnen","Edit":"Bearbeiten","Rename":"Umbenennen","Del":"Löschen","Save File":"Speichern","Restore":"Wiederherstellen","Delete":"Löschen","No backups yet — click + Create Backup above.":"Noch keine Backups."})
+    for _c in ("PT","IT","PL","TR","CS","RO"): AUTO_TR[_c].update({k:v for k,v in AUTO_TR["ES"].items() if k in ("Discord Live Bridge","Allow Cheats","Send ➤","+ New File","+ Folder","Upload","Up","Empty directory.","Open","No backups yet — click + Create Backup above.")})
+    AUTO_TR["NL"].update({k:v for k,v in AUTO_TR["DE"].items() if k in ("Discord Live Bridge","Allow Cheats","Send ➤","+ New File","+ Folder","Upload","Up","Empty directory.","Open","No backups yet — click + Create Backup above.")})
+    for _c in ("UK","HI","AR","VI","ID","RU","JA","KO","ZH"): AUTO_TR[_c].update({"Send ➤":AUTO_TR[_c].get("Send","Send")+" ➤","+ New File":"+ "+AUTO_TR[_c].get("New File","New File"),"+ Folder":"+ "+AUTO_TR[_c].get("Folder","Folder")})
     def tr(self, s): return AUTO_TR.get(self.lang_v.get(), {}).get(s, s)
     def U(self): return UI_STR.get(self.lang_v.get(), UI_STR["EN"])
     def log(self, m):
@@ -1395,7 +1403,7 @@ class BedrockForge:
         self.out.see(tk.END)
         cb2 = tk.Frame(p, bg=CARD, pady=8); cb2.pack(fill=tk.X)
         self.cmd_box = RoundedEntry(cb2, w=745, h=34, bg=BG, parent_bg=CARD, fg=ACC, border=BRD); self.cmd_box.pack(side=tk.LEFT)
-        self.cmd_box.ent.bind("<Return>", lambda e: self.send_cmd()); PillButton(cb2, text="Send ➤", command=self.send_cmd, bg="#0284c7", w=92, h=34, parent_bg=CARD).pack(side=tk.RIGHT)
+        self.cmd_box.ent.bind("<Return>", lambda e: self.send_cmd()); PillButton(cb2, text=self.tr("Send ➤"), command=self.send_cmd, bg="#0284c7", w=92, h=34, parent_bg=CARD).pack(side=tk.RIGHT)
 
         # 2 automation
         p = page("dash"); head(p, U[7])
@@ -1494,7 +1502,7 @@ class BedrockForge:
         sg = tk.Frame(p, bg=CARD); sg.pack(fill=tk.X, pady=(8, 0)); rules = load_pcfg().get("gamerules", {})
         toggles = [("prop","force-gamemode","Force Gamemode"),("prop","allow-cheats","Allow Cheats"),("rule","pvp","Player vs Player (PvP)"),("rule","keepinventory","Keep Inventory"),
                    ("rule","mobgriefing","Mob Griefing"),("rule","dofiretick","Fire Spread"),("rule","naturalregeneration","Natural Regen"),("rule","showcoordinates","Show Coordinates"),
-                   ("rule","dodaylightcycle","Daylight Cycle"),("rule","doweathercycle","Weather Cycle"),("rule","domobspawning","Mob Spawning"),("rule","commandblocksenabled","Enable Command Blocks")]
+                   ("rule","dodaylightcycle","Daylight Cycle"),("rule","doweathercycle","Weather Cycle"),("rule","domobspawning","Spawn Hostile Mobs"),("rule","commandblocksenabled","Enable Command Blocks")]
         for i, (kind, k, lbl) in enumerate(toggles):
             cell = tk.Frame(sg, bg=CARD, width=410, height=34); cell.grid(row=i//2, column=i%2, padx=8, pady=4, sticky="w"); cell.pack_propagate(False)
             tk.Label(cell, text=self.tr(lbl), fg="#e2e8f0", bg=CARD, font=("Sans", 9)).pack(side=tk.LEFT)
@@ -1502,13 +1510,13 @@ class BedrockForge:
             SlideSwitch(cell, initial=init, command=(lambda v, key=k: self.set_rule(key, v)) if kind == "rule" else (lambda v, key=k: self.setp(key, str(v).lower())), on_col=ACC, bg_col=CARD).pack(side=tk.RIGHT)
         # 9 files (Pterodactyl-style file manager)
         p = page("fil"); fh = tk.Frame(p, bg=CARD); fh.pack(fill=tk.X, pady=(0, 8))
-        tk.Label(fh, text="SERVER FILE MANAGER", fg=ACC, bg=CARD, font=("Sans", 11, "bold")).pack(side=tk.LEFT)
-        PillButton(fh, text="+ New File", command=self.fm_new_file, bg="#16a34a", w=96, h=28, parent_bg=CARD).pack(side=tk.RIGHT, padx=3)
-        PillButton(fh, text="+ Folder", command=self.fm_new_dir, bg="#0284c7", w=88, h=28, parent_bg=CARD).pack(side=tk.RIGHT, padx=3)
-        PillButton(fh, text="Upload", command=self.fm_upload, bg="#4f46e5", w=82, h=28, parent_bg=CARD).pack(side=tk.RIGHT, padx=3)
+        tk.Label(fh, text=self.tr("SERVER FILE MANAGER"), fg=ACC, bg=CARD, font=("Sans", 11, "bold")).pack(side=tk.LEFT)
+        PillButton(fh, text=self.tr("+ New File"), command=self.fm_new_file, bg="#16a34a", w=96, h=28, parent_bg=CARD).pack(side=tk.RIGHT, padx=3)
+        PillButton(fh, text=self.tr("+ Folder"), command=self.fm_new_dir, bg="#0284c7", w=88, h=28, parent_bg=CARD).pack(side=tk.RIGHT, padx=3)
+        PillButton(fh, text=self.tr("Upload"), command=self.fm_upload, bg="#4f46e5", w=82, h=28, parent_bg=CARD).pack(side=tk.RIGHT, padx=3)
         fb = tk.Frame(p, bg=CARD); fb.pack(fill=tk.X, pady=(0, 8))
-        PillButton(fb, text="Root", command=lambda: self.fm_nav(""), bg="#1e293b", w=68, h=26, parent_bg=CARD).pack(side=tk.LEFT, padx=(0, 4))
-        PillButton(fb, text="Up", command=self.fm_up, bg="#1e293b", w=58, h=26, parent_bg=CARD).pack(side=tk.LEFT, padx=(0, 8))
+        PillButton(fb, text=self.tr("Root"), command=lambda: self.fm_nav(""), bg="#1e293b", w=68, h=26, parent_bg=CARD).pack(side=tk.LEFT, padx=(0, 4))
+        PillButton(fb, text=self.tr("Up"), command=self.fm_up, bg="#1e293b", w=58, h=26, parent_bg=CARD).pack(side=tk.LEFT, padx=(0, 8))
         self.fm_cwd = ""
         self.fm_path_lbl = tk.Label(fb, text="/", fg=ACC, bg=BG, padx=10, pady=4, font=("Monospace", 9, "bold"))
         self.fm_path_lbl.pack(side=tk.LEFT, fill=tk.X, expand=True)
@@ -1645,14 +1653,14 @@ class BedrockForge:
         for w in self.bak_wrap.winfo_children(): w.destroy()
         files = self.core.list_backups()[:8]
         if not files:
-            tk.Label(self.bak_wrap, text="No backups yet — click + Create Backup above.", fg="#64748b", bg=CARD, font=("Sans", 9)).pack(pady=30); return
+            tk.Label(self.bak_wrap, text=self.tr("No backups yet — click + Create Backup above."), fg="#64748b", bg=CARD, font=("Sans", 9)).pack(pady=30); return
         for fp in files:
             b = os.path.getsize(fp); sz = f"{b/1048576:.1f} MB" if b >= 1048576 else f"{max(1, b//1024)} KB"
             row = tk.Canvas(self.bak_wrap, width=835, height=48, bg=CARD, highlightthickness=0, bd=0); row.pack(pady=4)
             row.bg_img = make_rr(835, 48, 12, BG, CARD, BRD, 1); row.create_image(0, 0, anchor="nw", image=row.bg_img)
             row.create_text(16, 24, anchor="w", text=f"{os.path.basename(fp)}   ({sz})", fill="#e2e8f0", font=("Monospace", 9, "bold"))
-            rb = PillButton(row, text="Restore", command=lambda x=fp: self.rest_bak(x), bg="#0284c7", w=82, h=28, parent_bg=BG)
-            db = PillButton(row, text="Delete", command=lambda x=fp: self.del_bak(x), bg="#e11d48", w=74, h=28, parent_bg=BG)
+            rb = PillButton(row, text=self.tr("Restore"), command=lambda x=fp: self.rest_bak(x), bg="#0284c7", w=82, h=28, parent_bg=BG)
+            db = PillButton(row, text=self.tr("Delete"), command=lambda x=fp: self.del_bak(x), bg="#e11d48", w=74, h=28, parent_bg=BG)
             row.create_window(736, 24, anchor="e", window=rb); row.create_window(818, 24, anchor="e", window=db)
     def del_bak(self, fp):
         if messagebox.askyesno("Delete backup", f"Delete {os.path.basename(fp)}?"): self.core.delete_backup(fp); self.ref_bak()
@@ -1682,7 +1690,7 @@ class BedrockForge:
         for w in self.fm_wrap.winfo_children(): w.destroy()
         entries = data["entries"][:12]
         if not entries:
-            tk.Label(self.fm_wrap, text="Empty directory.", fg="#64748b", bg=CARD, font=("Sans", 9)).pack(pady=30); return
+            tk.Label(self.fm_wrap, text=self.tr("Empty directory."), fg="#64748b", bg=CARD, font=("Sans", 9)).pack(pady=30); return
         for ent in entries:
             sz = "DIR" if ent["is_dir"] else (f"{ent['size']/1048576:.1f} MB" if ent["size"] >= 1048576 else f"{max(1, ent['size']//1024)} KB")
             icon = "[DIR]" if ent["is_dir"] else "[FILE]"
@@ -1690,13 +1698,13 @@ class BedrockForge:
             row.bg_img = make_rr(835, 36, 10, BG, CARD, BRD, 1); row.create_image(0, 0, anchor="nw", image=row.bg_img)
             row.create_text(14, 18, anchor="w", text=f"{icon}  {ent['name']}   ({sz})", fill="#e2e8f0", font=("Monospace", 9, "bold"))
             if ent["is_dir"]:
-                ob = PillButton(row, text="Open", command=lambda r=ent["rel"]: self.fm_nav(r), bg="#0284c7", w=68, h=24, parent_bg=BG)
+                ob = PillButton(row, text=self.tr("Open"), command=lambda r=ent["rel"]: self.fm_nav(r), bg="#0284c7", w=68, h=24, parent_bg=BG)
                 row.create_window(676, 18, anchor="e", window=ob)
             else:
-                eb = PillButton(row, text="Edit", command=lambda r=ent["rel"]: self.fm_edit(r), bg="#16a34a", w=68, h=24, parent_bg=BG)
+                eb = PillButton(row, text=self.tr("Edit"), command=lambda r=ent["rel"]: self.fm_edit(r), bg="#16a34a", w=68, h=24, parent_bg=BG)
                 row.create_window(676, 18, anchor="e", window=eb)
-            rb = PillButton(row, text="Rename", command=lambda r=ent["rel"], n=ent["name"]: self.fm_rename(r, n), bg="#334155", w=74, h=24, parent_bg=BG)
-            db = PillButton(row, text="Del", command=lambda r=ent["rel"]: self.fm_delete(r), bg="#e11d48", w=54, h=24, parent_bg=BG)
+            rb = PillButton(row, text=self.tr("Rename"), command=lambda r=ent["rel"], n=ent["name"]: self.fm_rename(r, n), bg="#334155", w=74, h=24, parent_bg=BG)
+            db = PillButton(row, text=self.tr("Del"), command=lambda r=ent["rel"]: self.fm_delete(r), bg="#e11d48", w=54, h=24, parent_bg=BG)
             row.create_window(756, 18, anchor="e", window=rb); row.create_window(818, 18, anchor="e", window=db)
 
     def fm_up(self):
@@ -1726,7 +1734,7 @@ class BedrockForge:
                 self.log(f"[Files] Saved /{rel}"); win.destroy(); self.fm_nav(self.fm_cwd)
             except Exception as e:
                 messagebox.showerror("Save Failed", str(e))
-        PillButton(top, text="Save File", command=save, bg="#16a34a", w=100, h=28, parent_bg=CARD).pack(side=tk.RIGHT)
+        PillButton(top, text=self.tr("Save File"), command=save, bg="#16a34a", w=100, h=28, parent_bg=CARD).pack(side=tk.RIGHT)
 
     def fm_new_file(self):
         name = simpledialog.askstring("New File", "File name (e.g. rules.txt):", parent=self.r)

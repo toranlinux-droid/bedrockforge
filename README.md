@@ -1,6 +1,6 @@
 <p align="center"><img src="assets/logo.png" width="140" alt="BedrockForge Logo"></p>
 
-# BedrockForge (v36.3)
+# BedrockForge (v36.4)
 
 Cross-platform desktop, headless, and Docker control panel for Minecraft Bedrock Dedicated Servers—built for ChromeOS, Arch Linux, Debian/Ubuntu, Fedora, and Windows.
 
