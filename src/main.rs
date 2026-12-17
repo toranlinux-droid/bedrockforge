@@ -240,8 +240,10 @@ fn main() {
             event_loop::{ControlFlow, EventLoop},
             window::WindowBuilder,
         };
-        use wry::WebViewBuilder;
+        use tao::platform::unix::WindowExtUnix;
+        use wry::{WebViewBuilder, WebViewBuilderExtUnix};
 
+        unsafe { std::env::set_var("WEBKIT_DISABLE_COMPOSITING_MODE", "1"); }
         std::thread::sleep(std::time::Duration::from_millis(250));
         let event_loop = EventLoop::new();
         let window = WindowBuilder::new()
@@ -250,9 +252,10 @@ fn main() {
             .build(&event_loop)
             .expect("Failed to create native window");
 
+        let vbox = window.default_vbox().expect("Missing GTK vbox");
         let _webview = WebViewBuilder::new()
             .with_url(&url)
-            .build(&window)
+            .build_gtk(vbox)
             .expect("Failed to create WebView");
 
         event_loop.run(move |event, _, control_flow| {
