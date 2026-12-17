@@ -6,13 +6,51 @@ const THEMES = {
   "Gold Bastion": ["#080704","#120f08","#1a160c","#f59e0b","#362d18"]
 };
 const LANGS = {
-  EN: ["Console","Sliders","Discord","Access","Backups","Add-Ons","World","Config","Files"],
-  NO: ["Konsoll","Brytere","Discord","Tilgang","Backups","Mods","Verden","Konfig","Filer"],
-  ES: ["Consola","Controles","Discord","Acceso","Copias","Mods","Mundo","Ajustes","Archivos"],
-  FR: ["Console","Réglages","Discord","Accès","Sauvegardes","Mods","Monde","Config","Fichiers"],
-  DE: ["Konsole","Regler","Discord","Zugang","Backups","Mods","Welt","Config","Dateien"]
+  EN:["Console","Sliders","Discord","Access","Backups","Add-Ons","World","Config","Files"],
+  NO:["Konsoll","Brytere","Discord","Tilgang","Backups","Mods","Verden","Konfig","Filer"],
+  ES:["Consola","Controles","Discord","Acceso","Copias","Mods","Mundo","Ajustes","Archivos"],
+  FR:["Console","Réglages","Discord","Accès","Sauvegardes","Mods","Monde","Config","Fichiers"],
+  DE:["Konsole","Regler","Discord","Zugang","Backups","Mods","Welt","Config","Dateien"],
+  PT:["Console","Controles","Discord","Acesso","Backups","Mods","Mundo","Config","Arquivos"],
+  IT:["Console","Controlli","Discord","Accesso","Backup","Mod","Mondo","Config","File"],
+  NL:["Console","Regelaars","Discord","Toegang","Back-ups","Mods","Wereld","Config","Bestanden"],
+  PL:["Konsola","Suwaki","Discord","Dostęp","Kopie","Mody","Świat","Opcje","Pliki"],
+  SV:["Konsol","Reglage","Discord","Åtkomst","Backuper","Mods","Värld","Konfig","Filer"],
+  DA:["Konsol","Kontroller","Discord","Adgang","Backups","Mods","Verden","Konfig","Filer"],
+  FI:["Konsoli","Säätimet","Discord","Pääsy","Varmuuskopiot","Modit","Maailma","Asetukset","Tiedostot"],
+  TR:["Konsol","Ayarlar","Discord","Erişim","Yedekler","Modlar","Dünya","Yapılandırma","Dosyalar"],
+  RU:["Консоль","Ползунки","Discord","Доступ","Бэкапы","Моды","Мир","Настройки","Файлы"],
+  UK:["Консоль","Повзунки","Discord","Доступ","Бекапи","Моди","Світ","Налаштування","Файли"],
+  JA:["コンソール","スライダー","Discord","アクセス","バックアップ","MOD","ワールド","設定","ファイル"],
+  KO:["콘솔","슬라이더","Discord","접근","백업","모드","월드","설정","파일"],
+  ZH:["控制台","滑块","Discord","权限","备份","模组","世界","配置","文件"],
+  HI:["कंसोल","स्लाइडर","Discord","एक्सेस","बैकअप","मॉड्स","वर्ल्ड","कॉन्फ़िग","फ़ाइलें"],
+  AR:["الطرفية","المفاتيح","Discord","الوصول","النسخ","الإضافات","العالم","الإعدادات","الملفات"],
+  VI:["Bảng điều khiển","Thanh trượt","Discord","Truy cập","Sao lưu","Mod","Thế giới","Cấu hình","Tệp"],
+  ID:["Konsol","Penggeser","Discord","Akses","Cadangan","Mod","Dunia","Konfig","File"],
+  CS:["Konzole","Posuvníky","Discord","Přístup","Zálohy","Módy","Svět","Nastavení","Soubory"],
+  RO:["Consolă","Glisoare","Discord","Acces","Backup-uri","Moduri","Lume","Config","Fișiere"]
 };
 const UI_STR = {
+  PT:["Iniciar","Parar","Online","Dia","Limpar","Salvar","Jogadores","AUTOMAÇÃO E DESEMPENHO","WEBHOOK DISCORD & TERMINAL","ACESSO E RADAR","BACKUPS DO MUNDO","+ Criar Backup","SEMENTE, MODO E DIFICULDADE","PROPRIEDADES DO SERVIDOR","Salvar Tudo"],
+  IT:["Avvia","Ferma","Online","Giorno","Sereno","Salva","Giocatori","AUTOMAZIONE","WEBHOOK DISCORD","ACCESSO GIOCATORI","BACKUP DEL MONDO","+ Crea Backup","SEME E MODALITÀ","PROPRIETÀ DEL SERVER","Salva Tutto"],
+  NL:["Start","Stop","Online","Dag","Helder","Opslaan","Spelers","AUTOMATISERING","DISCORD WEBHOOK","SPELERSTOEGANG","WERELD BACK-UPS","+ Nieuwe Back-up","WERELD SEED & MODUS","SERVER EIGENSCHAPPEN","Alles Opslaan"],
+  PL:["Start","Stop","Online","Dzień","Pogoda","Zapisz","Gracze","AUTOMATYZACJA","DISCORD WEBHOOK","DOSTĘP GRACZY","KOPIE ZAPASOWE","+ Utwórz Kopię","ZIARNO I TRYB GRY","USTAWIENIA SERWERA","Zapisz Wszystko"],
+  SV:["Starta","Stopp","Online","Dag","Klart","Spara","Spelare","AUTOMATION","DISCORD WEBHOOK","SPELARÅTKOMST","VÄRLDSBACKUPS","+ Skapa Backup","VÄRLDSFRÖ & LÄGE","SERVERINSTÄLLNINGAR","Spara Allt"],
+  DA:["Start","Stop","Online","Dag","Klart","Gem","Spillere","AUTOMATION","DISCORD WEBHOOK","SPILLERADGANG","VERDENSBACKUPS","+ Opret Backup","VERDENSFRØ & TILSTAND","SERVERINDSTILLINGER","Gem Alt"],
+  FI:["Käynnistä","Pysäytä","Paikalla","Päivä","Selkeä","Tallenna","Pelaajat","AUTOMAATIO","DISCORD WEBHOOK","PELAAJIEN PÄÄSY","VARMUUSKOPIOT","+ Luo Kopio","SIEMEN JA PELITILA","PALVELIMEN ASETUKSET","Tallenna Kaikki"],
+  TR:["Başlat","Durdur","Çevrimiçi","Gündüz","Açık","Kaydet","Oyuncular","OTOMASYON","DISCORD WEBHOOK","OYUNCU ERİŞİMİ","DÜNYA YEDEKLERİ","+ Yedek Oluştur","TOHUM VE MOD","SUNUCU AYARLARI","Tümünü Kaydet"],
+  RU:["Старт","Стоп","Онлайн","День","Ясно","Сохранить","Игроки","АВТОМАТИЗАЦИЯ","DISCORD WEBHOOK","ДОСТУП ИГРОКОВ","БЭКАПЫ МИРА","+ Создать бэкап","СИД И РЕЖИМ ИГРЫ","НАСТРОЙКИ СЕРВЕРА","Сохранить всё"],
+  UK:["Старт","Стоп","Онлайн","День","Ясно","Зберегти","Гравці","АВТОМАТИЗАЦІЯ","DISCORD WEBHOOK","ДОСТУП ГРАВЦІВ","БЕКАПИ СВІТУ","+ Створити бекап","СІД І РЕЖИМ ГРИ","НАЛАШТУВАННЯ СЕРВЕРА","Зберегти все"],
+  JA:["開始","停止","オンライン","昼","快晴","保存","プレイヤー","自動化とパフォーマンス","DISCORD WEBHOOK","アクセス管理","ワールドバックアップ","+ バックアップ作成","シード値とゲームモード","サーバー設定","すべて保存"],
+  KO:["시작","중지","온라인","낮","맑음","저장","플레이어","자동화 및 성능","DISCORD WEBHOOK","접근 및 레이더","월드 백업","+ 백업 생성","시드 및 게임 모드","서버 설정","모두 저장"],
+  ZH:["启动","停止","在线","白天","晴朗","保存","玩家","自动化与性能","DISCORD WEBHOOK","权限与雷达","世界备份","+ 创建备份","种子与游戏模式","服务器设置","保存全部"],
+  HI:["शुरू","रोकें","ऑनलाइन","दिन","साफ़","सहेजें","खिलाड़ी","ऑटोमेशन","DISCORD WEBHOOK","एक्सेस और रडार","वर्ल्ड बैकअप","+ बैकअप बनाएं","सीड और गेममोड","सर्वर सेटिंग्स","सभी सहेजें"],
+  AR:["بدء","إيقاف","متصل","نهار","صافي","حفظ","اللاعبون","الأتمتة والأداء","DISCORD WEBHOOK","الوصول والرادار","النسخ الاحتياطي","+ إنشاء نسخة","البذرة ووضع اللعب","إعدادات الخادم","حفظ الكل"],
+  VI:["Bắt đầu","Dừng","Trực tuyến","Ngày","Quang đãng","Lưu","Người chơi","TỰ ĐỘNG HÓA","DISCORD WEBHOOK","TRUY CẬP","SAO LƯU THẾ GIỚI","+ Tạo sao lưu","HẠT GIỐNG & CHẾ ĐỘ","CÀI ĐẶT MÁY CHỦ","Lưu tất cả"],
+  ID:["Mulai","Berhenti","Online","Siang","Cerah","Simpan","Pemain","OTOMATISASI","DISCORD WEBHOOK","AKSES PEMAIN","CADANGAN DUNIA","+ Buat Cadangan","SEED & MODE GAME","PENGATURAN SERVER","Simpan Semua"],
+  CS:["Start","Stop","Online","Den","Jasno","Uložit","Hráči","AUTOMATIZACE","DISCORD WEBHOOK","PŘÍSTUP HRÁČŮ","ZÁLOHY SVĚTA","+ Vytvořit zálohu","SEED A HERNÍ REŽIM","NASTAVENÍ SERVERU","Uložit vše"],
+  RO:["Start","Stop","Online","Zi","Senin","Salvează","Jucători","AUTOMATIZARE","DISCORD WEBHOOK","ACCES JUCĂTORI","BACKUP-URI LUME","+ Creează Backup","SEED ȘI MOD DE JOC","SETĂRI SERVER","Salvează tot"],
   EN: ["Start","Stop","Online","Day","Clear","Save All","Players","SERVER AUTOMATION & PERFORMANCE","DISCORD WEBHOOK & REMOTE TERMINAL","PLAYER ACCESS & LIVE RADAR","WORLD SNAPSHOTS & BACKUPS","+ Create Backup","WORLD SEED, GAMEMODE & DIFFICULTY","SERVER PROPERTIES & SETTINGS","Save All Settings"],
   NO: ["Start","Stopp","Pålogget","Dag","Klart","Lagre","Spillere","AUTOMATISERING OG YTELSE","DISCORD WEBHOOK & !CMD TERMINAL","SPILLERTILGANG OG RADAR","VERDENSBACKUPS","+ Lag Backup","VERDENSFRØ OG SPILLMODUS","SERVERINNSTILLINGER","Lagre Alt"],
   ES: ["Iniciar","Parar","En línea","Día","Despejar","Guardar","Jugadores","AUTOMATIZACIÓN Y RENDIMIENTO","WEBHOOK DE DISCORD","ACCESO DE JUGADORES","COPIAS DE SEGURIDAD","+ Crear Copia","SEMILLA, MODO Y DIFICULTAD","PROPIEDADES DEL SERVIDOR","Guardar Todo"],
@@ -40,19 +78,20 @@ document.querySelectorAll(".nav").forEach(el => {
   };
 });
 
-function setTheme(t) {
+function setTheme(t, persist = true) {
   const c = THEMES[t] || THEMES["Cyber Teal"];
   const r = document.documentElement.style;
   r.setProperty("--bg", c[0]); r.setProperty("--side", c[1]); r.setProperty("--card", c[2]);
   r.setProperty("--acc", c[3]); r.setProperty("--brd", c[4]);
-  saveCfg();
+  document.body.style.backgroundColor = c[0];
+  if (persist) saveCfg();
 }
 
-function setLang(l) {
+function setLang(l, persist = true) {
   const L = LANGS[l] || LANGS.EN, U = UI_STR[l] || UI_STR.EN;
-  document.querySelectorAll("[data-l]").forEach(e => e.textContent = L[e.dataset.l]);
-  document.querySelectorAll("[data-u]").forEach(e => e.textContent = U[e.dataset.u]);
-  saveCfg();
+  document.querySelectorAll("[data-l]").forEach(e => e.textContent = L[Number(e.dataset.l)] || e.textContent);
+  document.querySelectorAll("[data-u]").forEach(e => e.textContent = U[Number(e.dataset.u)] || e.textContent);
+  if (persist) saveCfg();
 }
 
 async function cmd(c) { await api("/api/cmd", { cmd: c }); }
@@ -164,7 +203,9 @@ async function init() {
   document.getElementById("d-adm").value = init.cfg.discord_admins || "";
   document.getElementById("themeSel").value = init.cfg.theme || "Cyber Teal";
   document.getElementById("langSel").value = init.cfg.lang || "EN";
-  setTheme(init.cfg.theme); setLang(init.cfg.lang); loadProps();
+  setTheme(init.cfg.theme, false); setLang(init.cfg.lang, false); loadProps();
+  document.getElementById("themeSel").addEventListener("change", e => setTheme(e.target.value, true));
+  document.getElementById("langSel").addEventListener("change", e => setLang(e.target.value, true));
 }
 
 async function tick() {
