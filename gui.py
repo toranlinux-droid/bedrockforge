@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""BedrockForge v38.0 - control panel for Minecraft Bedrock Dedicated Server.
+"""BedrockForge v36.0 - control panel for Minecraft Bedrock Dedicated Server.
 
 Desktop GUI (Tkinter), headless mode (--headless) and Docker share this one file.
 See README.md for the change list.
@@ -10,7 +10,7 @@ from urllib.parse import unquote_plus
 from collections import deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = "38.0"
+VERSION = "36.0"
 HEADLESS = "--headless" in sys.argv
 
 HAVE_TK = False

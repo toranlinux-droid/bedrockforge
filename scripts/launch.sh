@@ -12,4 +12,4 @@ sleep 0.3
 
 nohup env DISPLAY="${DISPLAY:-:0}" python3 "${APP_DIR}/gui.py" "$@" >/dev/null 2>&1 &
 disown || true
-echo "BedrockForge v38.0 launched in background."
+echo "BedrockForge v36.0 launched in background."
