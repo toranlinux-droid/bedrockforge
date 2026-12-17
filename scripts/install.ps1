@@ -17,7 +17,7 @@ Expand-Archive -Force "$HOME\mcserver\bds.zip" "$HOME\mcserver"
 Remove-Item "$HOME\mcserver\bds.zip"
 
 Write-Host "=== Downloading MCXboxBroadcast ===" -ForegroundColor Cyan
-$xb = Invoke-RestMethod -Uri "https://api.github.com/repos/rtm516/MCXboxBroadcast/releases/latest" -Headers @{"User-Agent"="Mozilla/5.0"}
+$xb = Invoke-RestMethod -Uri "https://github.com" -Headers @{"User-Agent"="Mozilla/5.0"}
 $xbUrl = ($xb.assets | Where-Object { $_.name -eq "MCXboxBroadcastStandalone.jar" }).browser_download_url
 Invoke-WebRequest -Uri $xbUrl -UserAgent "Mozilla/5.0" -OutFile "$HOME\xbox\MCXboxBroadcastStandalone.jar"
 

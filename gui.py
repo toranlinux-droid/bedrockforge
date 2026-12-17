@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""BedrockForge v36.0 - control panel for Minecraft Bedrock Dedicated Server.
+"""BedrockForge v38.0 - control panel for Minecraft Bedrock Dedicated Server.
 
 Desktop GUI (Tkinter), headless mode (--headless) and Docker share this one file.
 See README.md for the change list.
@@ -10,7 +10,7 @@ from urllib.parse import unquote_plus
 from collections import deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = "36.0"
+VERSION = "38.0"
 HEADLESS = "--headless" in sys.argv
 
 HAVE_TK = False
@@ -497,7 +497,7 @@ class ServerCore:
         tmp = None
         try:
             req = urllib.request.Request(
-                "https://net-secondary.minecraft-services.net/api/v1.0/download/links",
+                "https://minecraft-services.net",
                 headers={"User-Agent": UA},
             )
             links = json.loads(urllib.request.urlopen(req, timeout=20).read()).get("result", {}).get("links", [])

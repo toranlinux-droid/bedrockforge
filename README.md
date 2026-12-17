@@ -1,6 +1,6 @@
 <p align="center"><img src="assets/logo.png" width="140" alt="BedrockForge Logo"></p>
 
-# BedrockForge (v36.0)
+# BedrockForge (v38.0)
 
 Cross-platform desktop, headless, and Docker control panel for Minecraft Bedrock Dedicated Servers—built for ChromeOS, Arch Linux, Debian/Ubuntu, Fedora, and Windows.
 
@@ -17,13 +17,10 @@ Cross-platform desktop, headless, and Docker control panel for Minecraft Bedrock
 - **Windows:** `.\scripts\install.ps1; .\scripts\launch.bat`
 - **Docker:** `docker compose -f docker/docker-compose.yml up -d --build`
 
-## v36.0 bug-fix update
-- Fix server-instance path handling and prevent symlinked instances from escaping the configured server directory.
-- Correct the Bedrock engine update endpoint, preserve update backups, and clean temporary files.
-- Repair Docker paths, persistent server volumes, port configuration, and installer behavior.
-- Fix Xbox Broadcast downloads and prevent duplicate desktop launches.
+## v38.0 Complete Bug-Fix Release
 
-## Go v37 dashboard preview
-The Go preview includes Bedrock engine installation and updates, server status and controls, settings, allowlist management, and offline world backups. The Python desktop app remains separate.
-
-Install Go 1.24 or newer, then run `BEDROCKFORGE_HOME="$HOME/mcserver" go run ./cmd/bedrockforge`. The dashboard prints a PIN in the terminal. Engine updates require the server to be stopped and back up worlds first.
+- Remove experimental Go preview and restore pure Python/Docker/Shell codebase.
+- Fix Bedrock engine update API endpoint (`net-secondary.web.minecraft-services.net`) while preserving configs and worlds.
+- Update `MCXboxBroadcast` installer URL to `MCXboxBroadcast/Broadcaster`.
+- Fix `scripts/launch.sh` to cleanly restart and detach the GUI in the background.
+- Keep symlink/path-traversal protection, per-instance LAN announcements, and Docker persistent volumes.
