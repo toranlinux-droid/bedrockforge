@@ -22,3 +22,8 @@ Cross-platform desktop, headless, and Docker control panel for Minecraft Bedrock
 - Correct the Bedrock engine update endpoint, preserve update backups, and clean temporary files.
 - Repair Docker paths, persistent server volumes, port configuration, and installer behavior.
 - Fix Xbox Broadcast downloads and prevent duplicate desktop launches.
+
+## Go v37 dashboard preview
+The Go preview includes Bedrock engine installation and updates, server status and controls, settings, allowlist management, and offline world backups. The Python desktop app remains separate.
+
+Install Go 1.24 or newer, then run `BEDROCKFORGE_HOME="$HOME/mcserver" go run ./cmd/bedrockforge`. The dashboard prints a PIN in the terminal. Engine updates require the server to be stopped and back up worlds first.
