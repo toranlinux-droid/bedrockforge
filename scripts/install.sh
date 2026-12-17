@@ -11,7 +11,7 @@ if command -v pacman >/dev/null 2>&1; then
 elif command -v apt-get >/dev/null 2>&1; then
     echo "[OS] Debian / Ubuntu / ChromeOS detected"
     sudo apt-get update
-    sudo apt-get install -y rustc cargo openjdk-21-jre-headless curl unzip screen
+    sudo apt-get install -y rustc cargo libwebkit2gtk-4.1-dev openjdk-21-jre-headless curl unzip screen
 elif command -v dnf >/dev/null 2>&1; then
     echo "[OS] Fedora / RHEL detected"
     sudo dnf install -y rust cargo java-21-openjdk-headless curl unzip screen

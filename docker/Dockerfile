@@ -3,7 +3,7 @@ WORKDIR /build
 COPY Cargo.toml ./
 COPY src ./src
 COPY assets ./assets
-RUN cargo build --release
+RUN cargo build --release --no-default-features
 
 FROM debian:bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends \

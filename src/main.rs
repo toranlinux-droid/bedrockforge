@@ -184,55 +184,86 @@ async fn api_files_delete(State(st): State<Arc<ServerState>>, Json(body): Json<P
     }
 }
 
-#[tokio::main]
-async fn main() {
+fn main() {
     let st = ServerState::new();
     let headless = std::env::args().any(|a| a == "--headless");
     let host = std::env::var("BEDROCKFORGE_HOST").unwrap_or_else(|_| if headless { "0.0.0.0".into() } else { "127.0.0.1".into() });
     let port = std::env::var("BEDROCKFORGE_PORT").unwrap_or_else(|_| "8080".into());
     let addr = format!("{host}:{port}");
-
-    let app = Router::new()
-        .route("/", get(index))
-        .route("/app.js", get(app_js))
-        .route("/api/init", get(api_init))
-        .route("/api/status", get(api_status))
-        .route("/api/logs", get(api_logs))
-        .route("/api/start", post(api_start))
-        .route("/api/stop", post(api_stop))
-        .route("/api/cmd", post(api_cmd))
-        .route("/api/props", get(api_get_props).post(api_set_props))
-        .route("/api/cfg", post(api_save_cfg))
-        .route("/api/instance", post(api_switch_inst))
-        .route("/api/backups", get(api_backups))
-        .route("/api/backups/create", post(api_backup_create))
-        .route("/api/backups/dl", get(api_backup_dl))
-        .route("/api/engine/update", post(api_engine_update))
-        .route("/api/files/list", get(api_files_list))
-        .route("/api/files/read", get(api_files_read))
-        .route("/api/files/write", post(api_files_write))
-        .route("/api/files/mkdir", post(api_files_mkdir))
-        .route("/logo.png", get(api_extra::logo_png))
-        .route("/api/files/rename", post(api_extra::api_files_rename))
-        .route("/api/files/upload", post(api_extra::api_files_upload))
-        .route("/api/files/delete", post(api_files_delete))
-        .route("/api/mods", get(api_extra::api_mods_list))
-        .route("/api/mods/install", post(api_extra::api_mods_install))
-        .route("/api/net", get(api_extra::api_net_info))
-        .route("/api/backups/delete", post(api_extra::api_backup_delete))
-        .with_state(st);
-
     let url = format!("http://127.0.0.1:{port}");
-    println!("BedrockForge v37.0.0-beta running on http://{addr}");
+
+    let addr_clone = addr.clone();
+    std::thread::spawn(move || {
+        let rt = tokio::runtime::Runtime::new().expect("Failed to create Tokio runtime");
+        rt.block_on(async move {
+            let app = Router::new()
+                .route("/", get(index))
+                .route("/app.js", get(app_js))
+                .route("/logo.png", get(api_extra::logo_png))
+                .route("/api/init", get(api_init))
+                .route("/api/status", get(api_status))
+                .route("/api/logs", get(api_logs))
+                .route("/api/start", post(api_start))
+                .route("/api/stop", post(api_stop))
+                .route("/api/cmd", post(api_cmd))
+                .route("/api/props", get(api_get_props).post(api_set_props))
+                .route("/api/cfg", post(api_save_cfg))
+                .route("/api/instance", post(api_switch_inst))
+                .route("/api/backups", get(api_backups))
+                .route("/api/backups/create", post(api_backup_create))
+                .route("/api/backups/dl", get(api_backup_dl))
+                .route("/api/backups/delete", post(api_extra::api_backup_delete))
+                .route("/api/engine/update", post(api_engine_update))
+                .route("/api/files/list", get(api_files_list))
+                .route("/api/files/read", get(api_files_read))
+                .route("/api/files/write", post(api_files_write))
+                .route("/api/files/mkdir", post(api_files_mkdir))
+                .route("/api/files/rename", post(api_extra::api_files_rename))
+                .route("/api/files/upload", post(api_extra::api_files_upload))
+                .route("/api/files/delete", post(api_files_delete))
+                .route("/api/mods", get(api_extra::api_mods_list))
+                .route("/api/mods/install", post(api_extra::api_mods_install))
+                .route("/api/net", get(api_extra::api_net_info))
+                .with_state(st);
+
+            let listener = tokio::net::TcpListener::bind(&addr_clone).await.expect("Failed to bind port");
+            println!("BedrockForge v37.0.0-beta running on http://{addr_clone}");
+            axum::serve(listener, app).await.unwrap();
+        });
+    });
+
+    #[cfg(feature = "desktop")]
     if !headless {
-        let u = url.clone();
-        tokio::spawn(async move {
-            tokio::time::sleep(std::time::Duration::from_millis(300)).await;
-            let _ = std::process::Command::new("garcon-url-handler").arg(&u).spawn()
-                .or_else(|_| std::process::Command::new("xdg-open").arg(&u).spawn());
+        use tao::{
+            dpi::LogicalSize,
+            event::{Event, WindowEvent},
+            event_loop::{ControlFlow, EventLoop},
+            window::WindowBuilder,
+        };
+        use wry::WebViewBuilder;
+
+        std::thread::sleep(std::time::Duration::from_millis(250));
+        let event_loop = EventLoop::new();
+        let window = WindowBuilder::new()
+            .with_title("BedrockForge v37.0 Beta")
+            .with_inner_size(LogicalSize::new(1140.0, 680.0))
+            .build(&event_loop)
+            .expect("Failed to create native window");
+
+        let _webview = WebViewBuilder::new()
+            .with_url(&url)
+            .build(&window)
+            .expect("Failed to create WebView");
+
+        event_loop.run(move |event, _, control_flow| {
+            *control_flow = ControlFlow::Wait;
+            if let Event::WindowEvent { event: WindowEvent::CloseRequested, .. } = event {
+                *control_flow = ControlFlow::Exit;
+            }
         });
     }
 
-    let listener = tokio::net::TcpListener::bind(&addr).await.expect("Failed to bind port");
-    axum::serve(listener, app).await.unwrap();
+    loop {
+        std::thread::sleep(std::time::Duration::from_secs(3600));
+    }
 }
