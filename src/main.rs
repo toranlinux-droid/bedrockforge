@@ -1,3 +1,4 @@
+mod api_extra;
 mod files;
 mod server;
 
@@ -14,6 +15,8 @@ use server::ServerState;
 use std::{collections::BTreeMap, sync::Arc};
 
 const UI_HTML: &str = include_str!("ui.html");
+const APP_JS: &str = include_str!("app.js");
+async fn app_js() -> impl IntoResponse { ([(header::CONTENT_TYPE, "application/javascript; charset=utf-8")], APP_JS) }
 
 #[derive(Deserialize)]
 struct SinceQ { since: Option<u64> }
@@ -191,6 +194,7 @@ async fn main() {
 
     let app = Router::new()
         .route("/", get(index))
+        .route("/app.js", get(app_js))
         .route("/api/init", get(api_init))
         .route("/api/status", get(api_status))
         .route("/api/logs", get(api_logs))
@@ -208,7 +212,14 @@ async fn main() {
         .route("/api/files/read", get(api_files_read))
         .route("/api/files/write", post(api_files_write))
         .route("/api/files/mkdir", post(api_files_mkdir))
+        .route("/logo.png", get(api_extra::logo_png))
+        .route("/api/files/rename", post(api_extra::api_files_rename))
+        .route("/api/files/upload", post(api_extra::api_files_upload))
         .route("/api/files/delete", post(api_files_delete))
+        .route("/api/mods", get(api_extra::api_mods_list))
+        .route("/api/mods/install", post(api_extra::api_mods_install))
+        .route("/api/net", get(api_extra::api_net_info))
+        .route("/api/backups/delete", post(api_extra::api_backup_delete))
         .with_state(st);
 
     let url = format!("http://127.0.0.1:{port}");
@@ -217,7 +228,11 @@ async fn main() {
         let u = url.clone();
         tokio::spawn(async move {
             tokio::time::sleep(std::time::Duration::from_millis(300)).await;
-            let _ = std::process::Command::new("xdg-open").arg(&u).spawn();
+            let app_arg = format!("--app={u}");
+            let launched = ["google-chrome", "chromium", "chromium-browser"]
+                .iter()
+                .any(|bin| std::process::Command::new(bin).args([&app_arg, "--window-size=1140,680"]).spawn().is_ok());
+            if !launched { let _ = std::process::Command::new("xdg-open").arg(&u).spawn(); }
         });
     }
 
