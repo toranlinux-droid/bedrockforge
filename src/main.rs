@@ -233,7 +233,7 @@ fn main() {
                 .with_state(st);
 
             let listener = tokio::net::TcpListener::bind(&addr_clone).await.expect("Failed to bind port");
-            println!("BedrockForge v37.0.0-beta running on http://{addr_clone}");
+            println!("BedrockForge v39.0.0-beta running on http://{addr_clone}");
             axum::serve(listener, app).await.unwrap();
         });
     });
