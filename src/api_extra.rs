@@ -113,7 +113,7 @@ pub async fn api_backup_delete(State(st): State<Arc<ServerState>>, Json(b): Json
 }
 
 pub async fn api_backup_restore(State(st): State<Arc<ServerState>>, Json(b): Json<FileReq>) -> Json<Value> {
-    if *st.running.read().await {
+    if st.is_active_running().await {
         let _ = st.stop_server().await;
     }
     let dir = st.active_dir().await;
@@ -130,6 +130,21 @@ pub async fn api_discord_test(State(st): State<Arc<ServerState>>) -> Json<Value>
     let hook = st.cfg.read().await.discord_webhook.clone();
     match crate::discord::send_webhook(&hook, "✅ **BedrockForge v38.1** Discord Webhook connected!").await {
         Ok(()) => Json(json!({ "message": "Test message sent to Discord!" })),
+        Err(e) => Json(json!({ "error": e })),
+    }
+}
+
+#[derive(Deserialize)]
+pub struct CreateInstReq { pub name: String, pub gamemode: String, pub difficulty: String }
+
+pub async fn api_instance_create(State(st): State<Arc<ServerState>>, Json(b): Json<CreateInstReq>) -> Json<Value> {
+    match st.create_instance(&b.name, &b.gamemode, &b.difficulty) {
+        Ok(clean) => {
+            *st.current_instance.write().await = clean.clone();
+            st.cfg.write().await.instance = clean.clone();
+            st.save_cfg().await;
+            Json(json!({ "ok": true, "instance": clean, "instances": st.list_instances() }))
+        }
         Err(e) => Json(json!({ "error": e })),
     }
 }

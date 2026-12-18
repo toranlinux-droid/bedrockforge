@@ -137,7 +137,7 @@ async fn api_backup_dl(State(st): State<Arc<ServerState>>, Query(q): Query<PathQ
 }
 
 async fn api_engine_update(State(st): State<Arc<ServerState>>) -> Json<Value> {
-    if *st.running.read().await {
+    if st.is_active_running().await {
         return Json(json!({ "error": "Stop the server before updating the Bedrock engine" }));
     }
     let dir = st.active_dir().await;
@@ -212,6 +212,7 @@ fn main() {
                 .route("/api/props", get(api_get_props).post(api_set_props))
                 .route("/api/cfg", post(api_save_cfg))
                 .route("/api/instance", post(api_switch_inst))
+                .route("/api/instance/create", post(api_extra::api_instance_create))
                 .route("/api/backups", get(api_backups))
                 .route("/api/backups/create", post(api_backup_create))
                 .route("/api/backups/dl", get(api_backup_dl))

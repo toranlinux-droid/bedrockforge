@@ -140,6 +140,16 @@ async function saveCfg() {
   });
 }
 
+async function createInst() {
+  const name = document.getElementById("newInstName").value.trim();
+  if (!name) return;
+  const r = await api("/api/instance/create", { name, gamemode: document.getElementById("newInstMode").value, difficulty: document.getElementById("newInstDiff").value });
+  if (r.error) { alert(r.error); return; }
+  document.getElementById("instModal").style.display = "none";
+  document.getElementById("newInstName").value = "";
+  document.getElementById("instSel").innerHTML = r.instances.map(i => '<option ' + (i === r.instance ? "selected" : "") + '>' + i + '</option>').join("");
+  since = 0; document.getElementById("log").textContent = ""; loadProps(); fNav("", 0);
+}
 async function switchInst(name) {
   await api("/api/instance", { name });
   since = 0;
@@ -219,7 +229,7 @@ async function tick() {
   const st = document.getElementById("st");
   st.textContent = s.ready ? "● ONLINE" : s.running ? "● STARTING" : "● OFFLINE";
   st.style.color = s.ready ? "#22c55e" : s.running ? "#f59e0b" : "#f43f5e";
-  document.getElementById("statPill").textContent = String(s.players.length);
+  document.getElementById("statPill").textContent = s.players.length + "p | " + (s.running_instances ? s.running_instances.length : 0) + " active";
   document.getElementById("telPill").textContent = "Host Telemetry: CPU " + s.cpu_pct.toFixed(0) + "%  |  RAM " + s.ram_used_mb + "/" + s.ram_total_mb + " MB  |  Disk Free " + s.disk_free_gb + " GB";
   const l = await api("/api/logs?since=" + since);
   if (l.lines.length) {

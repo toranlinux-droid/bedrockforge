@@ -1,119 +1,66 @@
 use serde::{Deserialize, Serialize};
-use std::{
-    collections::{BTreeMap, VecDeque},
-    fs,
-    path::{Path, PathBuf},
-    process::Stdio,
-    sync::Arc,
-};
+use std::{collections::{BTreeMap, HashMap, VecDeque}, fs, path::{Path, PathBuf}, process::Stdio, sync::Arc};
 use sysinfo::{Disks, System};
-use tokio::{
-    io::{AsyncBufReadExt, AsyncWriteExt, BufReader},
-    process::{Child, ChildStdin, Command},
-    sync::{Mutex, RwLock},
-    time::{sleep, Duration},
-};
-
+use tokio::{io::{AsyncBufReadExt, AsyncWriteExt, BufReader}, process::{Child, ChildStdin, Command}, sync::{Mutex, RwLock}, time::{sleep, Duration}};
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ServerConfig {
-    pub instance: String,
-    pub watchdog: bool,
-    pub lan_broadcast: bool,
-    pub xbox_ip: String,
-    pub auto_backup_hours: u64,
-    pub discord_enabled: bool,
-    pub discord_webhook: String,
-    pub discord_token: String,
-    pub discord_channel: String,
-    pub discord_admins: String,
-    pub theme: String,
-    pub lang: String,
+    pub instance: String, pub watchdog: bool, pub lan_broadcast: bool, pub xbox_ip: String,
+    pub auto_backup_hours: u64, pub discord_enabled: bool, pub discord_webhook: String,
+    pub discord_token: String, pub discord_channel: String, pub discord_admins: String,
+    pub theme: String, pub lang: String,
 }
-
 impl Default for ServerConfig {
     fn default() -> Self {
-        Self {
-            instance: "default".into(),
-            watchdog: true,
-            lan_broadcast: true,
-            xbox_ip: String::new(),
-            auto_backup_hours: 0,
-            discord_enabled: false,
-            discord_webhook: String::new(),
-            discord_token: String::new(),
-            discord_channel: String::new(),
-            discord_admins: String::new(),
-            theme: "Cyber Teal".into(),
-            lang: "EN".into(),
-        }
+        Self { instance: "default".into(), watchdog: true, lan_broadcast: true, xbox_ip: String::new(), auto_backup_hours: 0, discord_enabled: false, discord_webhook: String::new(), discord_token: String::new(), discord_channel: String::new(), discord_admins: String::new(), theme: "Cyber Teal".into(), lang: "EN".into() }
     }
 }
-
 #[derive(Debug, Clone, Serialize)]
 pub struct StatusSnapshot {
-    pub running: bool,
-    pub ready: bool,
-    pub instance: String,
-    pub players: Vec<String>,
-    pub cpu_pct: f32,
-    pub ram_used_mb: u64,
-    pub ram_total_mb: u64,
-    pub disk_free_gb: u64,
+    pub running: bool, pub ready: bool, pub instance: String, pub running_instances: Vec<String>,
+    pub players: Vec<String>, pub cpu_pct: f32, pub ram_used_mb: u64, pub ram_total_mb: u64, pub disk_free_gb: u64,
 }
-
+pub struct InstanceRuntime {
+    pub running: RwLock<bool>, pub ready: RwLock<bool>, pub stop_requested: RwLock<bool>,
+    pub players: RwLock<Vec<String>>, pub logs: Mutex<VecDeque<(u64, String)>>, pub next_log_id: Mutex<u64>,
+    pub stdin_tx: Mutex<Option<ChildStdin>>, pub child: Mutex<Option<Child>>,
+}
+impl InstanceRuntime {
+    pub fn new() -> Arc<Self> {
+        Arc::new(Self { running: RwLock::new(false), ready: RwLock::new(false), stop_requested: RwLock::new(false), players: RwLock::new(Vec::new()), logs: Mutex::new(VecDeque::with_capacity(2000)), next_log_id: Mutex::new(1), stdin_tx: Mutex::new(None), child: Mutex::new(None) })
+    }
+}
 pub struct ServerState {
-    pub home_dir: PathBuf,
-    pub servers_dir: PathBuf,
-    pub current_instance: RwLock<String>,
-    pub running: RwLock<bool>,
-    pub ready: RwLock<bool>,
-    pub stop_requested: RwLock<bool>,
-    pub players: RwLock<Vec<String>>,
-    pub logs: Mutex<VecDeque<(u64, String)>>,
-    pub next_log_id: Mutex<u64>,
-    pub stdin_tx: Mutex<Option<ChildStdin>>,
-    pub child: Mutex<Option<Child>>,
-    pub cfg: RwLock<ServerConfig>,
+    pub home_dir: PathBuf, pub servers_dir: PathBuf, pub current_instance: RwLock<String>,
+    pub runtimes: RwLock<HashMap<String, Arc<InstanceRuntime>>>, pub cfg: RwLock<ServerConfig>,
 }
-
 impl ServerState {
     pub fn new() -> Arc<Self> {
         let home = std::env::var("HOME").unwrap_or_else(|_| "/root".into());
-        let home_dir = std::env::var("BEDROCKFORGE_HOME")
-            .map(PathBuf::from)
-            .unwrap_or_else(|_| PathBuf::from(&home).join("mcserver"));
-        let servers_dir = std::env::var("BEDROCKFORGE_SERVERS")
-            .map(PathBuf::from)
-            .unwrap_or_else(|_| PathBuf::from(&home).join("bedrockforge_servers"));
+        let home_dir = std::env::var("BEDROCKFORGE_HOME").map(PathBuf::from).unwrap_or_else(|_| PathBuf::from(&home).join("mcserver"));
+        let servers_dir = std::env::var("BEDROCKFORGE_SERVERS").map(PathBuf::from).unwrap_or_else(|_| PathBuf::from(&home).join("bedrockforge_servers"));
         let _ = fs::create_dir_all(&home_dir);
         let _ = fs::create_dir_all(&servers_dir);
-
-        let cfg: ServerConfig = fs::read_to_string(home_dir.join("panel_config.json"))
-            .ok()
-            .and_then(|s| serde_json::from_str(&s).ok())
-            .unwrap_or_default();
-
-        Arc::new(Self {
-            home_dir,
-            servers_dir,
-            current_instance: RwLock::new("default".into()),
-            running: RwLock::new(false),
-            ready: RwLock::new(false),
-            stop_requested: RwLock::new(false),
-            players: RwLock::new(Vec::new()),
-            logs: Mutex::new(VecDeque::with_capacity(2000)),
-            next_log_id: Mutex::new(1),
-            stdin_tx: Mutex::new(None),
-            child: Mutex::new(None),
-            cfg: RwLock::new(cfg),
-        })
+        let cfg: ServerConfig = fs::read_to_string(home_dir.join("panel_config.json")).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
+        let cur = if cfg.instance.is_empty() { "default".into() } else { cfg.instance.clone() };
+        let mut map = HashMap::new();
+        map.insert("default".into(), InstanceRuntime::new());
+        map.insert(cur.clone(), InstanceRuntime::new());
+        Arc::new(Self { home_dir, servers_dir, current_instance: RwLock::new(cur), runtimes: RwLock::new(map), cfg: RwLock::new(cfg) })
     }
-
+    pub async fn runtime_for(&self, name: &str) -> Arc<InstanceRuntime> {
+        let key = if name.is_empty() { "default" } else { name };
+        if let Some(rt) = self.runtimes.read().await.get(key) { return rt.clone(); }
+        let mut g = self.runtimes.write().await;
+        g.entry(key.to_string()).or_insert_with(InstanceRuntime::new).clone()
+    }
+    pub async fn active_runtime(&self) -> Arc<InstanceRuntime> {
+        let inst = self.current_instance.read().await.clone();
+        self.runtime_for(&inst).await
+    }
     pub async fn active_dir(&self) -> PathBuf {
         let inst = self.current_instance.read().await.clone();
         self.resolve_instance_dir(&inst)
     }
-
     pub fn resolve_instance_dir(&self, name: &str) -> PathBuf {
         if name.is_empty() || name == "default" || name.contains('/') || name.contains('\\') || name == "." || name == ".." {
             return self.home_dir.clone();
@@ -121,60 +68,87 @@ impl ServerState {
         let cand = self.servers_dir.join(name);
         if cand.is_symlink() { self.home_dir.clone() } else { cand }
     }
-
     pub fn list_instances(&self) -> Vec<String> {
         let mut out = vec!["default".to_string()];
         if let Ok(rd) = fs::read_dir(&self.servers_dir) {
-            let mut extra: Vec<String> = rd
-                .flatten()
-                .filter_map(|e| {
-                    let p = e.path();
-                    if p.is_dir() && !p.is_symlink() { e.file_name().into_string().ok() } else { None }
-                })
-                .collect();
+            let mut extra: Vec<String> = rd.flatten().filter_map(|e| {
+                let p = e.path();
+                if p.is_dir() && !p.is_symlink() { e.file_name().into_string().ok() } else { None }
+            }).collect();
             extra.sort();
             out.extend(extra);
         }
         out
     }
-
+    pub fn create_instance(&self, raw_name: &str, gamemode: &str, difficulty: &str) -> Result<String, String> {
+        let clean: String = raw_name.trim().chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_').collect();
+        if clean.is_empty() || clean == "default" { return Err("Invalid instance name".into()); }
+        let dst = self.servers_dir.join(&clean);
+        if dst.exists() { return Err(format!("Instance '{clean}' already exists")); }
+        fs::create_dir_all(&dst).map_err(|e| e.to_string())?;
+        let skip = ["worlds", "backups", "bedrockforge", "gui.py", "panel_config.json"];
+        if let Ok(rd) = fs::read_dir(&self.home_dir) {
+            for e in rd.flatten() {
+                let name = e.file_name().to_string_lossy().to_string();
+                if skip.contains(&name.as_str()) || name.starts_with("worlds_pre_restore") { continue; }
+                let src = e.path();
+                let target = dst.join(&name);
+                if src.is_file() { let _ = fs::copy(&src, &target); }
+                else if src.is_dir() && !src.is_symlink() { let _ = copy_dir_recursive(&src, &target); }
+            }
+        }
+        let mut used = std::collections::HashSet::new();
+        for inst in self.list_instances() {
+            let p = Self::read_props(&self.resolve_instance_dir(&inst));
+            if let Some(v) = p.get("server-port").and_then(|s| s.parse::<u16>().ok()) { used.insert(v); }
+        }
+        let mut port: u16 = 19134;
+        while used.contains(&port) { port += 2; }
+        let mut props = Self::read_props(&dst);
+        props.insert("server-name".into(), format!("BedrockForge - {clean}"));
+        props.insert("server-port".into(), port.to_string());
+        props.insert("server-portv6".into(), (port + 1).to_string());
+        props.insert("gamemode".into(), gamemode.into());
+        props.insert("difficulty".into(), difficulty.into());
+        Self::write_props(&dst, &props).map_err(|e| e.to_string())?;
+        Ok(clean)
+    }
     pub async fn push_log(&self, line: impl Into<String>) {
-        let mut id_g = self.next_log_id.lock().await;
+        let rt = self.active_runtime().await;
+        Self::push_rt_log(&rt, line).await;
+    }
+    pub async fn push_rt_log(rt: &InstanceRuntime, line: impl Into<String>) {
+        let mut id_g = rt.next_log_id.lock().await;
         let id = *id_g;
         *id_g += 1;
         drop(id_g);
-        let mut logs = self.logs.lock().await;
+        let mut logs = rt.logs.lock().await;
         if logs.len() >= 2000 { logs.pop_front(); }
         logs.push_back((id, line.into()));
     }
-
     pub async fn logs_since(&self, since: u64) -> (Vec<(u64, String)>, u64) {
-        let logs = self.logs.lock().await;
-        let next = *self.next_log_id.lock().await;
+        let rt = self.active_runtime().await;
+        let logs = rt.logs.lock().await;
+        let next = *rt.next_log_id.lock().await;
         (logs.iter().filter(|(id, _)| *id >= since).cloned().collect(), next)
     }
-
     pub async fn save_cfg(&self) {
         if let Ok(txt) = serde_json::to_string_pretty(&*self.cfg.read().await) {
             let _ = fs::write(self.home_dir.join("panel_config.json"), txt);
         }
     }
-
     pub fn read_props(dir: &Path) -> BTreeMap<String, String> {
         let mut map = BTreeMap::new();
         if let Ok(txt) = fs::read_to_string(dir.join("server.properties")) {
             for line in txt.lines() {
                 let t = line.trim();
                 if !t.is_empty() && !t.starts_with('#') {
-                    if let Some((k, v)) = t.split_once('=') {
-                        map.insert(k.trim().to_string(), v.trim().to_string());
-                    }
+                    if let Some((k, v)) = t.split_once('=') { map.insert(k.trim().to_string(), v.trim().to_string()); }
                 }
             }
         }
         map
     }
-
     pub fn write_props(dir: &Path, updates: &BTreeMap<String, String>) -> std::io::Result<()> {
         let p = dir.join("server.properties");
         let existing = fs::read_to_string(&p).unwrap_or_default();
@@ -185,152 +159,147 @@ impl ServerState {
             if !t.is_empty() && !t.starts_with('#') {
                 if let Some((k, _)) = t.split_once('=') {
                     let key = k.trim();
-                    if let Some(val) = updates.get(key) {
-                        out.push(format!("{key}={val}"));
-                        seen.insert(key.to_string());
-                        continue;
-                    }
+                    if let Some(val) = updates.get(key) { out.push(format!("{key}={val}")); seen.insert(key.to_string()); continue; }
                 }
             }
             out.push(line.to_string());
         }
-        for (k, v) in updates {
-            if !seen.contains(k) { out.push(format!("{k}={v}")); }
-        }
+        for (k, v) in updates { if !seen.contains(k) { out.push(format!("{k}={v}")); } }
         fs::write(p, out.join("\n") + "\n")
     }
-
+    pub async fn is_active_running(&self) -> bool { *self.active_runtime().await.running.read().await }
     pub async fn send_cmd(&self, cmd: &str) -> Result<(), String> {
-        let mut guard = self.stdin_tx.lock().await;
+        let rt = self.active_runtime().await;
+        let mut guard = rt.stdin_tx.lock().await;
         if let Some(stdin) = guard.as_mut() {
             let line = format!("{}\n", cmd.trim());
             stdin.write_all(line.as_bytes()).await.map_err(|e| e.to_string())?;
             stdin.flush().await.map_err(|e| e.to_string())?;
             Ok(())
-        } else {
-            Err("Server is not running".into())
-        }
+        } else { Err("Server is not running".into()) }
     }
-
-    pub fn start_server<'a>(self: &'a Arc<Self>) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<(), String>> + Send + 'a>> {
+    pub fn start_instance<'a>(self: &'a Arc<Self>, inst_name: String) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<(), String>> + Send + 'a>> {
         Box::pin(async move {
-        if *self.running.read().await { return Err("Server is already running".into()); }
-        let dir = self.active_dir().await;
-        let exe_name = if cfg!(windows) { "bedrock_server.exe" } else { "bedrock_server" };
-        let exe = dir.join(exe_name);
-        if !exe.is_file() { return Err(format!("Bedrock binary not found at {}", exe.display())); }
-
-        *self.stop_requested.write().await = false;
-        *self.running.write().await = true;
-        *self.ready.write().await = false;
-        self.players.write().await.clear();
-        self.push_log(format!("[BedrockForge] Starting {} in {}...", exe_name, dir.display())).await;
-
-        let mut cmd = Command::new(&exe);
-        cmd.current_dir(&dir).env("LD_LIBRARY_PATH", ".").stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
-        let mut child = cmd.spawn().map_err(|e| {
-            let st = self.clone();
-            tokio::spawn(async move { *st.running.write().await = false; });
-            format!("Failed to spawn server: {e}")
-        })?;
-
-        *self.stdin_tx.lock().await = child.stdin.take();
-        let stdout = child.stdout.take();
-        let stderr = child.stderr.take();
-        *self.child.lock().await = Some(child);
-
-        if let Some(out) = stdout {
-            let st = self.clone();
-            tokio::spawn(async move {
-                let mut lines = BufReader::new(out).lines();
-                while let Ok(Some(line)) = lines.next_line().await {
-                    if line.contains("Server started.") { *st.ready.write().await = true; }
-                    if let Some(rest) = line.split("Player connected: ").nth(1) {
-                        if let Some(name) = rest.split(',').next() {
-                            let n = name.trim().to_string();
-                            let mut pl = st.players.write().await;
-                            if !pl.contains(&n) { pl.push(n); }
+            let rt = self.runtime_for(&inst_name).await;
+            if *rt.running.read().await { return Err(format!("Instance '{inst_name}' is already running")); }
+            let dir = self.resolve_instance_dir(&inst_name);
+            let exe_name = if cfg!(windows) { "bedrock_server.exe" } else { "bedrock_server" };
+            let exe = dir.join(exe_name);
+            if !exe.is_file() { return Err(format!("Bedrock binary not found at {}", exe.display())); }
+            *rt.stop_requested.write().await = false;
+            *rt.running.write().await = true;
+            *rt.ready.write().await = false;
+            rt.players.write().await.clear();
+            Self::push_rt_log(&rt, format!("[BedrockForge] Starting '{inst_name}' in {}...", dir.display())).await;
+            let mut cmd = Command::new(&exe);
+            cmd.current_dir(&dir).env("LD_LIBRARY_PATH", ".").stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
+            let mut child = cmd.spawn().map_err(|e| {
+                let r = rt.clone();
+                tokio::spawn(async move { *r.running.write().await = false; });
+                format!("Failed to spawn server: {e}")
+            })?;
+            *rt.stdin_tx.lock().await = child.stdin.take();
+            let stdout = child.stdout.take();
+            let stderr = child.stderr.take();
+            *rt.child.lock().await = Some(child);
+            if let Some(out) = stdout {
+                let r = rt.clone();
+                tokio::spawn(async move {
+                    let mut lines = BufReader::new(out).lines();
+                    while let Ok(Some(line)) = lines.next_line().await {
+                        if line.contains("Server started.") { *r.ready.write().await = true; }
+                        if let Some(rest) = line.split("Player connected: ").nth(1) {
+                            if let Some(name) = rest.split(',').next() {
+                                let n = name.trim().to_string();
+                                let mut pl = r.players.write().await;
+                                if !pl.contains(&n) { pl.push(n); }
+                            }
+                        } else if let Some(rest) = line.split("Player disconnected: ").nth(1) {
+                            if let Some(name) = rest.split(',').next() {
+                                let n = name.trim();
+                                r.players.write().await.retain(|p| p != n);
+                            }
                         }
-                    } else if let Some(rest) = line.split("Player disconnected: ").nth(1) {
-                        if let Some(name) = rest.split(',').next() {
-                            let n = name.trim();
-                            st.players.write().await.retain(|p| p != n);
-                        }
+                        Self::push_rt_log(&r, line).await;
                     }
-                    st.push_log(line).await;
-                }
-            });
-        }
-
-        if let Some(err) = stderr {
-            let st = self.clone();
-            tokio::spawn(async move {
-                let mut lines = BufReader::new(err).lines();
-                while let Ok(Some(line)) = lines.next_line().await {
-                    st.push_log(format!("[STDERR] {line}")).await;
-                }
-            });
-        }
-
-        let st = self.clone();
-        tokio::spawn(async move {
-            loop {
-                sleep(Duration::from_millis(500)).await;
-                let exited = {
-                    let mut cg = st.child.lock().await;
-                    if let Some(c) = cg.as_mut() {
-                        match c.try_wait() { Ok(Some(s)) => { *cg = None; Some(s) } _ => None }
-                    } else { break; }
-                };
-                if let Some(status) = exited {
-                    *st.stdin_tx.lock().await = None;
-                    *st.running.write().await = false;
-                    *st.ready.write().await = false;
-                    st.players.write().await.clear();
-                    st.push_log(format!("[BedrockForge] Server exited ({status})")).await;
-                    if !*st.stop_requested.read().await && st.cfg.read().await.watchdog {
-                        st.push_log("[Watchdog] Unexpected exit — restarting in 3s...").await;
-                        sleep(Duration::from_secs(3)).await;
-                        let _ = Box::pin(st.start_server()).await;
-                    }
-                    break;
-                }
+                });
             }
-        });
-        Ok(())
+            if let Some(err) = stderr {
+                let r = rt.clone();
+                tokio::spawn(async move {
+                    let mut lines = BufReader::new(err).lines();
+                    while let Ok(Some(line)) = lines.next_line().await { Self::push_rt_log(&r, format!("[STDERR] {line}")).await; }
+                });
+            }
+            let st = self.clone();
+            let r = rt.clone();
+            let iname = inst_name.clone();
+            tokio::spawn(async move {
+                loop {
+                    sleep(Duration::from_millis(500)).await;
+                    let exited = {
+                        let mut cg = r.child.lock().await;
+                        if let Some(c) = cg.as_mut() { match c.try_wait() { Ok(Some(s)) => { *cg = None; Some(s) } _ => None } }
+                        else { break; }
+                    };
+                    if let Some(status) = exited {
+                        *r.stdin_tx.lock().await = None;
+                        *r.running.write().await = false;
+                        *r.ready.write().await = false;
+                        r.players.write().await.clear();
+                        Self::push_rt_log(&r, format!("[BedrockForge] '{iname}' exited ({status})")).await;
+                        if !*r.stop_requested.read().await && st.cfg.read().await.watchdog {
+                            Self::push_rt_log(&r, "[Watchdog] Unexpected exit — restarting in 3s...").await;
+                            sleep(Duration::from_secs(3)).await;
+                            let _ = st.start_instance(iname.clone()).await;
+                        }
+                        break;
+                    }
+                }
+            });
+            Ok(())
         })
     }
-
+    pub async fn start_server(self: &Arc<Self>) -> Result<(), String> {
+        let inst = self.current_instance.read().await.clone();
+        self.start_instance(inst).await
+    }
     pub async fn stop_server(&self) -> Result<(), String> {
-        *self.stop_requested.write().await = true;
-        if *self.running.read().await {
+        let rt = self.active_runtime().await;
+        *rt.stop_requested.write().await = true;
+        if *rt.running.read().await {
             let _ = self.send_cmd("stop").await;
-            self.push_log("[BedrockForge] Sent graceful stop command...").await;
+            Self::push_rt_log(&rt, "[BedrockForge] Sent graceful stop command...").await;
             for _ in 0..30 {
                 sleep(Duration::from_millis(300)).await;
-                if !*self.running.read().await { return Ok(()); }
+                if !*rt.running.read().await { return Ok(()); }
             }
-            if let Some(mut c) = self.child.lock().await.take() { let _ = c.kill().await; }
-            *self.running.write().await = false;
-            *self.ready.write().await = false;
+            if let Some(mut c) = rt.child.lock().await.take() { let _ = c.kill().await; }
+            *rt.running.write().await = false;
+            *rt.ready.write().await = false;
         }
         Ok(())
     }
-
     pub async fn status(&self) -> StatusSnapshot {
+        let inst = self.current_instance.read().await.clone();
+        let rt = self.runtime_for(&inst).await;
+        let mut running_instances = Vec::new();
+        for (k, v) in self.runtimes.read().await.iter() { if *v.running.read().await { running_instances.push(k.clone()); } }
+        running_instances.sort();
         let mut sys = System::new_all();
         sys.refresh_all();
         let disks = Disks::new_with_refreshed_list();
         let disk_free_gb = disks.iter().map(|d| d.available_space() / 1_073_741_824).max().unwrap_or(0);
-        StatusSnapshot {
-            running: *self.running.read().await,
-            ready: *self.ready.read().await,
-            instance: self.current_instance.read().await.clone(),
-            players: self.players.read().await.clone(),
-            cpu_pct: sys.global_cpu_usage(),
-            ram_used_mb: sys.used_memory() / 1_048_576,
-            ram_total_mb: sys.total_memory() / 1_048_576,
-            disk_free_gb,
-        }
+        StatusSnapshot { running: *rt.running.read().await, ready: *rt.ready.read().await, instance: inst, running_instances, players: rt.players.read().await.clone(), cpu_pct: sys.global_cpu_usage(), ram_used_mb: sys.used_memory() / 1_048_576, ram_total_mb: sys.total_memory() / 1_048_576, disk_free_gb }
     }
+}
+fn copy_dir_recursive(src: &Path, dst: &Path) -> std::io::Result<()> {
+    fs::create_dir_all(dst)?;
+    for entry in fs::read_dir(src)? {
+        let entry = entry?;
+        let ty = entry.file_type()?;
+        if ty.is_dir() { copy_dir_recursive(&entry.path(), &dst.join(entry.file_name()))?; }
+        else { fs::copy(entry.path(), dst.join(entry.file_name()))?; }
+    }
+    Ok(())
 }

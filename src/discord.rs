@@ -112,7 +112,7 @@ pub fn spawn_background_workers(st: Arc<ServerState>) {
                     } else {
                         st_dsc.push_log(format!("[Discord] Denied !cmd from non-admin {uname} ({uid})")).await;
                     }
-                } else if *st_dsc.running.read().await {
+                } else if st_dsc.is_active_running().await {
                     let safe = content.replace('"', "'").replace('\\', "");
                     let tell = format!(
                         "tellraw @a {{\"rawtext\":[{{\"text\":\"§b[Discord] {uname}: {safe}\"}}]}}"
