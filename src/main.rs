@@ -1,3 +1,4 @@
+mod tunnel;
 mod engines;
 mod discord;
 mod api_extra;
@@ -189,8 +190,26 @@ async fn api_files_delete(State(st): State<Arc<ServerState>>, Json(body): Json<P
     }
 }
 
+
+async fn api_tunnel_status(axum::Extension(ts): axum::Extension<Arc<tunnel::TunnelState>>) -> Json<Value> {
+    Json(json!(ts.status().await))
+}
+async fn api_tunnel_start(axum::Extension(ts): axum::Extension<Arc<tunnel::TunnelState>>) -> Json<Value> {
+    match ts.start().await {
+        Ok(()) => Json(json!({ "ok": true })),
+        Err(e) => Json(json!({ "error": e })),
+    }
+}
+async fn api_tunnel_stop(axum::Extension(ts): axum::Extension<Arc<tunnel::TunnelState>>) -> Json<Value> {
+    match ts.stop().await {
+        Ok(()) => Json(json!({ "ok": true })),
+        Err(e) => Json(json!({ "error": e })),
+    }
+}
+
 fn main() {
     let st = ServerState::new();
+    let ts = tunnel::TunnelState::new();
     let headless = std::env::args().any(|a| a == "--headless");
     let host = std::env::var("VOXELPANEL_HOST").unwrap_or_else(|_| if headless { "0.0.0.0".into() } else { "127.0.0.1".into() });
     let port = std::env::var("VOXELPANEL_PORT").unwrap_or_else(|_| "8080".into());
@@ -235,10 +254,14 @@ fn main() {
                 .route("/api/mods/install", post(api_extra::api_mods_install))
                 .route("/api/mods/geyser", post(api_extra::api_mods_geyser))
                 .route("/api/net", get(api_extra::api_net_info))
-                .with_state(st);
+                .route("/api/tunnel/status", get(api_tunnel_status))
+                .route("/api/tunnel/start", post(api_tunnel_start))
+                .route("/api/tunnel/stop", post(api_tunnel_stop))
+                .with_state(st)
+                .layer(axum::Extension(ts));
 
             let listener = tokio::net::TcpListener::bind(&addr_clone).await.expect("Failed to bind port");
-            println!("VoxelPanel v44.0.0-beta running on http://{addr_clone}");
+            println!("VoxelPanel v45.0.0-beta running on http://{addr_clone}");
             axum::serve(listener, app).await.unwrap();
         });
     });

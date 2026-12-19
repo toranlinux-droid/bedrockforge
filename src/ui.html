@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><title>VoxelPanel v44.0 Beta</title><style>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>VoxelPanel v45.0 Beta</title><style>
 :root{--bg:#06080d;--side:#0b0f17;--card:#101622;--card2:#151d2c;--acc:#00f5d4;--brd:#1e293b;--txt:#e2e8f0;--mut:#94a3b8}
 *{box-sizing:border-box;user-select:none}input,textarea,select{user-select:text;font-family:inherit}
 ::-webkit-scrollbar{width:7px;height:7px}::-webkit-scrollbar-thumb{background:#263244;border-radius:99px}::-webkit-scrollbar-thumb:hover{background:var(--acc)}
@@ -39,7 +39,7 @@ h3{margin:16px 0 8px;font-size:11.5px;font-weight:800;color:var(--mut);letter-sp
 .toast{background:var(--card2);border:1px solid var(--acc);color:#fff;padding:10px 16px;border-radius:12px;font-size:12.5px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.5);animation:fadeUp .18s ease-out}.toast.err{border-color:#f43f5e;color:#fecdd3}
 </style></head><body>
 <aside><div class="brand"><img src="/logo.png" alt=""><span>VOXELPANEL</span></div>
-<div class="ver">v44.0 <span class="badge">BETA</span></div><div id="navInd"></div>
+<div class="ver">v45.0 <span class="badge">BETA</span></div><div id="navInd"></div>
 <div class="nav act" data-i="0" data-pg="con">▸ <span data-l="0">Console</span></div>
 <div class="nav" data-i="1" data-pg="sl">◈ <span data-l="1">Sliders</span></div>
 <div class="nav" data-i="2" data-pg="dsc">◉ <span data-l="2">Discord</span></div>
@@ -79,7 +79,7 @@ h3{margin:16px 0 8px;font-size:11.5px;font-weight:800;color:var(--mut);letter-sp
 <button class="btn p" onclick="cmd('querytarget @a')">Scan Coords</button><button class="btn am" onclick="promptTp()">TP All</button></div></div>
 <h3>Online Players</h3><div id="onlineList"></div><h3>Direct Connect &amp; Network</h3>
 <div class="row"><input id="lanIp" class="inp" style="width:210px" readonly><input id="xbIp" class="inp" style="width:210px" placeholder="Xbox / Console IP" onchange="saveCfg()">
-<button class="btn t" onclick="copyTxt(document.getElementById('lanIp').value)">Copy LAN IP</button><button class="btn p" onclick="copyTxt('104.238.130.180')">Copy Bedrock DNS</button></div></div>
+<button class="btn t" onclick="copyTxt(document.getElementById('lanIp').value)">Copy LAN IP</button><button class="btn p" onclick="copyTxt('104.238.130.180')">Copy Bedrock DNS</button></div><h3>Public Tunnel (Playit.gg — Connect From Any Network)</h3><div class="row" style="margin-bottom:8px"><input id="tunAddr" class="inp" style="width:280px;color:var(--acc)" placeholder="Public address appears here..." readonly><button class="btn g" onclick="tunAct('/api/tunnel/start',this)">Start Tunnel</button><button class="btn r" onclick="tunAct('/api/tunnel/stop',this)">Stop Tunnel</button><button class="btn t" onclick="copyTxt(document.getElementById('tunAddr').value)">Copy Public IP</button><a id="tunClaim" class="btn p" style="display:none;text-decoration:none" target="_blank">Claim Tunnel</a></div><div id="tunStat" style="font:11.5px ui-monospace,monospace;color:var(--mut)">Tunnel stopped</div></div>
 <div id="pg-bak" class="card"><div class="sec-hd"><h2 data-u="10">WORLD SNAPSHOTS &amp; ENGINE UPDATES</h2><div class="row">
 <select id="bakAuto" class="pill-sel" onchange="saveCfg()"><option value="0">Auto: Off</option><option value="1">Every 1h</option><option value="3">Every 3h</option><option value="6">Every 6h</option><option value="24">Every 24h</option></select>
 <button id="btnUpdBds" class="btn p" onclick="updEngine(this)">Update Bedrock</button><button id="btnUpdJava" class="btn b" style="display:none" onclick="updJava(this)">Update Java Jar</button>
