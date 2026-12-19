@@ -24,21 +24,21 @@ cd "${ROOT_DIR}"
 cargo build --release
 
 pkill -9 -x voxelpanel 2>/dev/null || true
-mkdir -p ~/mcserver ~/xbox
-rm -f ~/mcserver/gui.py ~/mcserver/requirements.txt
-cp "${ROOT_DIR}/target/release/voxelpanel" ~/mcserver/voxelpanel
-cp "${SCRIPT_DIR}/launch.sh" ~/mcserver/launch.sh
-mkdir -p ~/mcserver/addons
-cp -a "${ROOT_DIR}/addons/." ~/mcserver/addons/
-chmod +x ~/mcserver/voxelpanel ~/mcserver/launch.sh
+mkdir -p ~/voxelpanel/bin ~/xbox
+rm -f ~/voxelpanel/bin/gui.py ~/voxelpanel/bin/requirements.txt
+cp "${ROOT_DIR}/target/release/voxelpanel" ~/voxelpanel/bin/voxelpanel
+cp "${SCRIPT_DIR}/launch.sh" ~/voxelpanel/bin/launch.sh
+mkdir -p ~/voxelpanel/bin/addons
+cp -a "${ROOT_DIR}/addons/." ~/voxelpanel/bin/addons/
+chmod +x ~/voxelpanel/bin/voxelpanel ~/voxelpanel/bin/launch.sh
 
 echo "=== Downloading Latest Minecraft Bedrock Server ==="
-if [ ! -f ~/mcserver/bedrock_server ]; then
+if [ ! -f ~/voxelpanel/bin/bedrock_server ]; then
     URL=$(curl -fsSL -A "Mozilla/5.0" "https://minecraft-services.net" | python3 -c 'import sys, json; d=json.load(sys.stdin); print([x["downloadUrl"] for x in d["result"]["links"] if x["downloadType"]=="serverBedrockLinux"][0])')
-    curl -fL -A "Mozilla/5.0" "$URL" -o ~/mcserver/bds.zip
-    unzip -oq ~/mcserver/bds.zip -d ~/mcserver
-    rm -f ~/mcserver/bds.zip
-    chmod +x ~/mcserver/bedrock_server
+    curl -fL -A "Mozilla/5.0" "$URL" -o ~/voxelpanel/bin/bds.zip
+    unzip -oq ~/voxelpanel/bin/bds.zip -d ~/voxelpanel/bin
+    rm -f ~/voxelpanel/bin/bds.zip
+    chmod +x ~/voxelpanel/bin/bedrock_server
 else
     echo "[OS] Existing bedrock_server kept"
 fi
@@ -47,4 +47,4 @@ echo "=== Downloading MCXboxBroadcast ==="
 XB_URL=$(curl -fsSL -A "Mozilla/5.0" "https://github.com" | python3 -c 'import sys, json; d=json.load(sys.stdin); print([a["browser_download_url"] for a in d["assets"] if a["name"]=="MCXboxBroadcastStandalone.jar"][0])')
 curl -fL -A "Mozilla/5.0" "$XB_URL" -o ~/xbox/MCXboxBroadcastStandalone.jar
 
-echo "=== Done! Run: ~/mcserver/launch.sh ==="
+echo "=== Done! Run: ~/voxelpanel/bin/launch.sh ==="

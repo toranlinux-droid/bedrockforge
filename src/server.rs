@@ -38,12 +38,12 @@ pub struct ServerState {
 impl ServerState {
     pub fn new() -> Arc<Self> {
         let home = std::env::var("HOME").unwrap_or_else(|_| "/root".into());
-        let home_dir = std::env::var("VOXELPANEL_HOME").map(PathBuf::from).unwrap_or_else(|_| PathBuf::from(&home).join("mcserver"));
+        let home_dir = std::env::var("VOXELPANEL_HOME").map(PathBuf::from).unwrap_or_else(|_| PathBuf::from(&home).join("voxelpanel"));
         let servers_dir = std::env::var("VOXELPANEL_SERVERS").map(PathBuf::from).unwrap_or_else(|_| PathBuf::from(&home).join("voxelpanel_servers"));
         let _ = fs::create_dir_all(&home_dir);
         let _ = fs::create_dir_all(&servers_dir);
         let cfg: ServerConfig = fs::read_to_string(home_dir.join("panel_config.json")).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
-        let cur = if cfg.instance.is_empty() { "default".into() } else { cfg.instance.clone() };
+        let cur = if cfg.instance.is_empty() || cfg.instance == "default" { "bedrock-server".into() } else { cfg.instance.clone() };
         let mut map = HashMap::new();
         map.insert("default".into(), InstanceRuntime::new());
         map.insert(cur.clone(), InstanceRuntime::new());
@@ -67,14 +67,17 @@ impl ServerState {
         if dir.join("server.jar").is_file() || dir.join("eula.txt").is_file() { "java" } else { "bedrock" }
     }
     pub fn resolve_instance_dir(&self, name: &str) -> PathBuf {
-        if name.is_empty() || name == "default" || name.contains('/') || name.contains('\\') || name == "." || name == ".." {
-            return self.home_dir.clone();
+        if name.is_empty() || name == "default" {
+            return self.servers_dir.join("bedrock-server");
+        }
+        if name.contains('/') || name.contains('\\') || name == "." || name == ".." {
+            return self.servers_dir.join("bedrock-server");
         }
         let cand = self.servers_dir.join(name);
         if cand.is_symlink() { self.home_dir.clone() } else { cand }
     }
     pub fn list_instances(&self) -> Vec<String> {
-        let mut out = vec!["default".to_string()];
+        let mut out = Vec::new();
         if let Ok(rd) = fs::read_dir(&self.servers_dir) {
             let mut extra: Vec<String> = rd.flatten().filter_map(|e| {
                 let p = e.path();

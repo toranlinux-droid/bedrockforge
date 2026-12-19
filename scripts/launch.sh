@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -e
 
-APP_DIR="${HOME}/mcserver"
+APP_DIR="${HOME}/voxelpanel/bin"
 if [ ! -x "${APP_DIR}/voxelpanel" ]; then
     echo "VoxelPanel is not installed at ${APP_DIR}/voxelpanel" >&2
     exit 1
