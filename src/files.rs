@@ -173,11 +173,11 @@ pub async fn update_bedrock_engine(root: &Path) -> Result<String, String> {
     }
     let plat = if cfg!(windows) { "serverBedrockWindows" } else { "serverBedrockLinux" };
     let client = reqwest::Client::builder()
-        .user_agent("BedrockForge/37.0")
+        .user_agent("VoxelPanel/41.0")
         .build()
         .map_err(|e| e.to_string())?;
     let resp: serde_json::Value = client
-        .get("https://minecraft-services.net")
+        .get("https://net-secondary.web.minecraft-services.net/api/v1.0/download/links")
         .send()
         .await
         .map_err(|e| e.to_string())?
@@ -265,7 +265,7 @@ pub fn restore_backup(root: &Path, filename: &str) -> Result<String, String> {
 
 pub async fn download_paper_jar(root: &Path) -> Result<String, String> {
     let client = reqwest::Client::builder()
-        .user_agent("VoxelPanel/40.0")
+        .user_agent("VoxelPanel/41.0")
         .build()
         .map_err(|e| e.to_string())?;
     let proj: serde_json::Value = client

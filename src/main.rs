@@ -196,6 +196,7 @@ fn main() {
     let addr = format!("{host}:{port}");
     let url = format!("http://127.0.0.1:{port}");
 
+    discord::spawn_background_workers(st.clone());
     let addr_clone = addr.clone();
     std::thread::spawn(move || {
         let rt = tokio::runtime::Runtime::new().expect("Failed to create Tokio runtime");
@@ -235,7 +236,7 @@ fn main() {
                 .with_state(st);
 
             let listener = tokio::net::TcpListener::bind(&addr_clone).await.expect("Failed to bind port");
-            println!("BedrockForge v40.0.0-beta running on http://{addr_clone}");
+            println!("BedrockForge v41.0.0-beta running on http://{addr_clone}");
             axum::serve(listener, app).await.unwrap();
         });
     });

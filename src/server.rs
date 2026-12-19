@@ -198,11 +198,40 @@ impl ServerState {
         fs::write(p, out.join("\n") + "\n")
     }
     pub async fn is_active_running(&self) -> bool { *self.active_runtime().await.running.read().await }
+    pub async fn translate_cmd(&self, raw: &str) -> String {
+        let dir = self.active_dir().await;
+        let trimmed = raw.trim();
+        if Self::detect_edition(&dir) != "java" {
+            return trimmed.to_string();
+        }
+        let mut out = trimmed.to_string();
+        if let Some(rest) = out.strip_prefix("allowlist ") {
+            out = format!("whitelist {rest}");
+        } else if out == "save hold" || out == "save resume" {
+            out = "save-all".into();
+        } else if out == "querytarget @a" {
+            out = "execute as @a run data get entity @s Pos".into();
+        }
+        for (b_rule, j_rule) in [
+            ("keepinventory", "keepInventory"),
+            ("mobgriefing", "mobGriefing"),
+            ("dofiretick", "doFireTick"),
+            ("naturalregeneration", "naturalRegeneration"),
+            ("dodaylightcycle", "doDaylightCycle"),
+            ("doweathercycle", "doWeatherCycle"),
+            ("domobspawning", "doMobSpawning"),
+            ("commandblocksenabled", "commandBlockOutput"),
+        ] {
+            out = out.replace(&format!("gamerule {b_rule} "), &format!("gamerule {j_rule} "));
+        }
+        out
+    }
     pub async fn send_cmd(&self, cmd: &str) -> Result<(), String> {
+        let final_cmd = self.translate_cmd(cmd).await;
         let rt = self.active_runtime().await;
         let mut guard = rt.stdin_tx.lock().await;
         if let Some(stdin) = guard.as_mut() {
-            let line = format!("{}\n", cmd.trim());
+            let line = format!("{final_cmd}\n");
             stdin.write_all(line.as_bytes()).await.map_err(|e| e.to_string())?;
             stdin.flush().await.map_err(|e| e.to_string())?;
             Ok(())

@@ -50,7 +50,7 @@ pub fn spawn_background_workers(st: Arc<ServerState>) {
     let st_dsc = st;
     tokio::spawn(async move {
         let client = reqwest::Client::builder()
-            .user_agent("BedrockForge/38.1")
+            .user_agent("VoxelPanel/41.0")
             .build()
             .unwrap_or_default();
         let mut last_id = String::new();
@@ -62,7 +62,7 @@ pub fn spawn_background_workers(st: Arc<ServerState>) {
                 continue;
             }
             let url = format!(
-                "https://discord.com{}/messages?limit=5",
+                "https://discord.com/api/v10/channels/{}/messages?limit=5",
                 cfg.discord_channel.trim()
             );
             let Ok(resp) = client
