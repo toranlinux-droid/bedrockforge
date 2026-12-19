@@ -196,11 +196,11 @@ fn main() {
     let addr = format!("{host}:{port}");
     let url = format!("http://127.0.0.1:{port}");
 
-    discord::spawn_background_workers(st.clone());
     let addr_clone = addr.clone();
     std::thread::spawn(move || {
         let rt = tokio::runtime::Runtime::new().expect("Failed to create Tokio runtime");
         rt.block_on(async move {
+            discord::spawn_background_workers(st.clone());
             let app = Router::new()
                 .route("/", get(index))
                 .route("/app.js", get(app_js))
