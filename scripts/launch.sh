@@ -2,15 +2,15 @@
 set -e
 
 APP_DIR="${HOME}/mcserver"
-if [ ! -x "${APP_DIR}/bedrockforge" ]; then
-    echo "BedrockForge is not installed at ${APP_DIR}/bedrockforge" >&2
+if [ ! -x "${APP_DIR}/voxelpanel" ]; then
+    echo "VoxelPanel is not installed at ${APP_DIR}/voxelpanel" >&2
     exit 1
 fi
 
-pkill -9 -x bedrockforge 2>/dev/null || true
+pkill -9 -x voxelpanel 2>/dev/null || true
 pkill -f "python3.*gui.py" 2>/dev/null || true
 sleep 0.2
 
-nohup "${APP_DIR}/bedrockforge" "$@" >/dev/null 2>&1 &
+nohup "${APP_DIR}/voxelpanel" "$@" >/dev/null 2>&1 &
 disown || true
 echo "VoxelPanel v42.0 launched in background."

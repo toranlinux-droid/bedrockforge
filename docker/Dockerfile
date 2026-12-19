@@ -11,10 +11,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
-COPY --from=builder /build/target/release/bedrockforge /app/bedrockforge
+COPY --from=builder /build/target/release/voxelpanel /app/voxelpanel
 COPY docker/docker-entrypoint.sh /app/docker-entrypoint.sh
 COPY addons/ /app/addons/
-RUN chmod +x /app/bedrockforge /app/docker-entrypoint.sh
+RUN chmod +x /app/voxelpanel /app/docker-entrypoint.sh
 
 EXPOSE 19132/udp 19133/udp 8080/tcp
 ENTRYPOINT ["/app/docker-entrypoint.sh"]

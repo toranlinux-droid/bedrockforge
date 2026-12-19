@@ -6,20 +6,20 @@ services:
     container_name: bedrockforge
     restart: unless-stopped
     environment:
-      BEDROCKFORGE_PIN: "${BEDROCKFORGE_PIN:-change-me-to-a-strong-random-pin}"
-      BEDROCKFORGE_HOST: "0.0.0.0"
-      BEDROCKFORGE_PORT: "${BEDROCKFORGE_PORT:-8080}"
-      BEDROCKFORGE_SERVER: "${BEDROCKFORGE_SERVER:-default}"
+      VOXELPANEL_PIN: "${VOXELPANEL_PIN:-change-me-to-a-strong-random-pin}"
+      VOXELPANEL_HOST: "0.0.0.0"
+      VOXELPANEL_PORT: "${VOXELPANEL_PORT:-8080}"
+      VOXELPANEL_SERVER: "${VOXELPANEL_SERVER:-default}"
     ports:
       - "19132:19132/udp"
       - "19133:19133/udp"
-      - "${BEDROCKFORGE_PORT:-8080}:${BEDROCKFORGE_PORT:-8080}/tcp"
+      - "${VOXELPANEL_PORT:-8080}:${VOXELPANEL_PORT:-8080}/tcp"
     volumes:
       - mcserver:/root/mcserver
-      - bedrockforge_servers:/root/bedrockforge_servers
+      - voxelpanel_servers:/root/voxelpanel_servers
       - xbox:/root/xbox
 
 volumes:
   mcserver:
-  bedrockforge_servers:
+  voxelpanel_servers:
   xbox:

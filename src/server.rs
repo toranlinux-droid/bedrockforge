@@ -38,8 +38,8 @@ pub struct ServerState {
 impl ServerState {
     pub fn new() -> Arc<Self> {
         let home = std::env::var("HOME").unwrap_or_else(|_| "/root".into());
-        let home_dir = std::env::var("BEDROCKFORGE_HOME").map(PathBuf::from).unwrap_or_else(|_| PathBuf::from(&home).join("mcserver"));
-        let servers_dir = std::env::var("BEDROCKFORGE_SERVERS").map(PathBuf::from).unwrap_or_else(|_| PathBuf::from(&home).join("bedrockforge_servers"));
+        let home_dir = std::env::var("VOXELPANEL_HOME").map(PathBuf::from).unwrap_or_else(|_| PathBuf::from(&home).join("mcserver"));
+        let servers_dir = std::env::var("VOXELPANEL_SERVERS").map(PathBuf::from).unwrap_or_else(|_| PathBuf::from(&home).join("voxelpanel_servers"));
         let _ = fs::create_dir_all(&home_dir);
         let _ = fs::create_dir_all(&servers_dir);
         let cfg: ServerConfig = fs::read_to_string(home_dir.join("panel_config.json")).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
@@ -135,7 +135,7 @@ impl ServerState {
         let mut port: u16 = 19134;
         while used.contains(&port) { port += 2; }
         let mut props = Self::read_props(&dst);
-        props.insert("server-name".into(), format!("BedrockForge - {clean}"));
+        props.insert("server-name".into(), format!("VoxelPanel - {clean}"));
         props.insert("server-port".into(), port.to_string());
         props.insert("server-portv6".into(), (port + 1).to_string());
         props.insert("gamemode".into(), gamemode.into());
@@ -332,7 +332,7 @@ impl ServerState {
                         *r.running.write().await = false;
                         *r.ready.write().await = false;
                         r.players.write().await.clear();
-                        Self::push_rt_log(&r, format!("[BedrockForge] '{iname}' exited ({status})")).await;
+                        Self::push_rt_log(&r, format!("[VoxelPanel] '{iname}' exited ({status})")).await;
                         if !*r.stop_requested.read().await && st.cfg.read().await.watchdog {
                             Self::push_rt_log(&r, "[Watchdog] Unexpected exit — restarting in 3s...").await;
                             sleep(Duration::from_secs(3)).await;
@@ -354,7 +354,7 @@ impl ServerState {
         *rt.stop_requested.write().await = true;
         if *rt.running.read().await {
             let _ = self.send_cmd("stop").await;
-            Self::push_rt_log(&rt, "[BedrockForge] Sent graceful stop command...").await;
+            Self::push_rt_log(&rt, "[VoxelPanel] Sent graceful stop command...").await;
             for _ in 0..30 {
                 sleep(Duration::from_millis(300)).await;
                 if !*rt.running.read().await { return Ok(()); }

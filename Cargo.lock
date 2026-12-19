@@ -118,23 +118,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ac07cdecf99051d9a5238b80f35af32cdeba5b336e55d957b318b50137e18da5"
 
 [[package]]
-name = "bedrockforge"
-version = "42.0.0"
-dependencies = [
- "axum",
- "rand 0.9.5",
- "reqwest",
- "serde",
- "serde_json",
- "sysinfo",
- "tao",
- "tokio",
- "walkdir",
- "wry",
- "zip",
-]
-
-[[package]]
 name = "bitflags"
 version = "1.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3279,6 +3262,23 @@ name = "version_check"
 version = "0.9.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
+
+[[package]]
+name = "voxelpanel"
+version = "42.0.0"
+dependencies = [
+ "axum",
+ "rand 0.9.5",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "sysinfo",
+ "tao",
+ "tokio",
+ "walkdir",
+ "wry",
+ "zip",
+]
 
 [[package]]
 name = "walkdir"

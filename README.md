@@ -17,7 +17,7 @@ High-speed, compile-time-safe **Rust** control panel with a native desktop windo
 
 ## Quick Start
 - **Linux / ChromeOS:** `./scripts/install.sh && ~/mcserver/launch.sh`
-- **Headless / Server Mode:** `~/mcserver/bedrockforge --headless` (listens on `0.0.0.0:8080`)
+- **Headless / Server Mode:** `~/mcserver/voxelpanel --headless` (listens on `0.0.0.0:8080`)
 - **Docker:** `docker compose -f docker/docker-compose.yml up -d --build`
 
 ## v42.0 Update — Full Rust Rewrite & Native Desktop Window

@@ -8,7 +8,7 @@ if [ ! -f /data/mcserver/bedrock_server ]; then
         curl -fL -A "Mozilla/5.0" "$URL" -o /tmp/bds.zip && unzip -oq /tmp/bds.zip -d /data/mcserver && rm -f /tmp/bds.zip && chmod +x /data/mcserver/bedrock_server
     fi
 fi
-export BEDROCKFORGE_HOME=/data/mcserver
-export BEDROCKFORGE_HOST=0.0.0.0
-export BEDROCKFORGE_PORT=8080
-exec /app/bedrockforge --headless
+export VOXELPANEL_HOME=/data/mcserver
+export VOXELPANEL_HOST=0.0.0.0
+export VOXELPANEL_PORT=8080
+exec /app/voxelpanel --headless

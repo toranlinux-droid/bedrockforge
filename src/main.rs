@@ -191,8 +191,8 @@ async fn api_files_delete(State(st): State<Arc<ServerState>>, Json(body): Json<P
 fn main() {
     let st = ServerState::new();
     let headless = std::env::args().any(|a| a == "--headless");
-    let host = std::env::var("BEDROCKFORGE_HOST").unwrap_or_else(|_| if headless { "0.0.0.0".into() } else { "127.0.0.1".into() });
-    let port = std::env::var("BEDROCKFORGE_PORT").unwrap_or_else(|_| "8080".into());
+    let host = std::env::var("VOXELPANEL_HOST").unwrap_or_else(|_| if headless { "0.0.0.0".into() } else { "127.0.0.1".into() });
+    let port = std::env::var("VOXELPANEL_PORT").unwrap_or_else(|_| "8080".into());
     let addr = format!("{host}:{port}");
     let url = format!("http://127.0.0.1:{port}");
 
@@ -236,7 +236,7 @@ fn main() {
                 .with_state(st);
 
             let listener = tokio::net::TcpListener::bind(&addr_clone).await.expect("Failed to bind port");
-            println!("BedrockForge v42.0.0-beta running on http://{addr_clone}");
+            println!("VoxelPanel v42.0.0-beta running on http://{addr_clone}");
             axum::serve(listener, app).await.unwrap();
         });
     });
@@ -256,7 +256,7 @@ fn main() {
         std::thread::sleep(std::time::Duration::from_millis(250));
         let event_loop = EventLoop::new();
         let window = WindowBuilder::new()
-            .with_title("BedrockForge v37.0 Beta")
+            .with_title("VoxelPanel v37.0 Beta")
             .with_inner_size(LogicalSize::new(1140.0, 680.0))
             .build(&event_loop)
             .expect("Failed to create native window");

@@ -19,18 +19,18 @@ else
     echo "Unsupported package manager. Install rustc, cargo, Java 21, curl, and unzip manually."
 fi
 
-echo "=== Building BedrockForge v37.0 Rust Binary ==="
+echo "=== Building VoxelPanel v37.0 Rust Binary ==="
 cd "${ROOT_DIR}"
 cargo build --release
 
-pkill -9 -x bedrockforge 2>/dev/null || true
+pkill -9 -x voxelpanel 2>/dev/null || true
 mkdir -p ~/mcserver ~/xbox
 rm -f ~/mcserver/gui.py ~/mcserver/requirements.txt
-cp "${ROOT_DIR}/target/release/bedrockforge" ~/mcserver/bedrockforge
+cp "${ROOT_DIR}/target/release/voxelpanel" ~/mcserver/voxelpanel
 cp "${SCRIPT_DIR}/launch.sh" ~/mcserver/launch.sh
 mkdir -p ~/mcserver/addons
 cp -a "${ROOT_DIR}/addons/." ~/mcserver/addons/
-chmod +x ~/mcserver/bedrockforge ~/mcserver/launch.sh
+chmod +x ~/mcserver/voxelpanel ~/mcserver/launch.sh
 
 echo "=== Downloading Latest Minecraft Bedrock Server ==="
 if [ ! -f ~/mcserver/bedrock_server ]; then

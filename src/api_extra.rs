@@ -128,7 +128,7 @@ pub async fn api_backup_restore(State(st): State<Arc<ServerState>>, Json(b): Jso
 
 pub async fn api_discord_test(State(st): State<Arc<ServerState>>) -> Json<Value> {
     let hook = st.cfg.read().await.discord_webhook.clone();
-    match crate::discord::send_webhook(&hook, "✅ **BedrockForge v38.1** Discord Webhook connected!").await {
+    match crate::discord::send_webhook(&hook, "✅ **VoxelPanel v38.1** Discord Webhook connected!").await {
         Ok(()) => Json(json!({ "message": "Test message sent to Discord!" })),
         Err(e) => Json(json!({ "error": e })),
     }
