@@ -8,15 +8,17 @@ pub struct ServerConfig {
     pub auto_backup_hours: u64, pub discord_enabled: bool, pub discord_webhook: String,
     pub discord_token: String, pub discord_channel: String, pub discord_admins: String,
     pub theme: String, pub lang: String,
+    #[serde(default = "default_ram")] pub java_ram_mb: u64,
 }
+fn default_ram() -> u64 { 2048 }
 impl Default for ServerConfig {
     fn default() -> Self {
-        Self { instance: "default".into(), watchdog: true, lan_broadcast: true, xbox_ip: String::new(), auto_backup_hours: 0, discord_enabled: false, discord_webhook: String::new(), discord_token: String::new(), discord_channel: String::new(), discord_admins: String::new(), theme: "Cyber Teal".into(), lang: "EN".into() }
+        Self { instance: "default".into(), watchdog: true, lan_broadcast: true, xbox_ip: String::new(), auto_backup_hours: 0, discord_enabled: false, discord_webhook: String::new(), discord_token: String::new(), discord_channel: String::new(), discord_admins: String::new(), theme: "Cyber Teal".into(), lang: "EN".into(), java_ram_mb: 2048 }
     }
 }
 #[derive(Debug, Clone, Serialize)]
 pub struct StatusSnapshot {
-    pub running: bool, pub ready: bool, pub instance: String, pub running_instances: Vec<String>,
+    pub running: bool, pub ready: bool, pub edition: String, pub instance: String, pub running_instances: Vec<String>,
     pub players: Vec<String>, pub cpu_pct: f32, pub ram_used_mb: u64, pub ram_total_mb: u64, pub disk_free_gb: u64,
 }
 pub struct InstanceRuntime {
@@ -61,6 +63,9 @@ impl ServerState {
         let inst = self.current_instance.read().await.clone();
         self.resolve_instance_dir(&inst)
     }
+    pub fn detect_edition(dir: &Path) -> &'static str {
+        if dir.join("server.jar").is_file() || dir.join("eula.txt").is_file() { "java" } else { "bedrock" }
+    }
     pub fn resolve_instance_dir(&self, name: &str) -> PathBuf {
         if name.is_empty() || name == "default" || name.contains('/') || name.contains('\\') || name == "." || name == ".." {
             return self.home_dir.clone();
@@ -79,6 +84,31 @@ impl ServerState {
             out.extend(extra);
         }
         out
+    }
+    pub fn create_java_instance(&self, raw_name: &str, gamemode: &str, difficulty: &str) -> Result<String, String> {
+        let clean: String = raw_name.trim().chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_').collect();
+        if clean.is_empty() || clean == "default" { return Err("Invalid instance name".into()); }
+        let dst = self.servers_dir.join(&clean);
+        if dst.exists() { return Err(format!("Instance '{clean}' already exists")); }
+        fs::create_dir_all(dst.join("plugins")).map_err(|e| e.to_string())?;
+        fs::write(dst.join("eula.txt"), "eula=true\n").map_err(|e| e.to_string())?;
+        let mut used = std::collections::HashSet::new();
+        for inst in self.list_instances() {
+            let p = Self::read_props(&self.resolve_instance_dir(&inst));
+            if let Some(v) = p.get("server-port").and_then(|x| x.parse::<u16>().ok()) { used.insert(v); }
+        }
+        let mut port: u16 = 25565;
+        while used.contains(&port) { port += 1; }
+        let mut props = BTreeMap::new();
+        props.insert("motd".into(), format!("VoxelPanel Java - {clean}"));
+        props.insert("server-port".into(), port.to_string());
+        props.insert("gamemode".into(), gamemode.into());
+        props.insert("difficulty".into(), difficulty.into());
+        props.insert("max-players".into(), "20".into());
+        props.insert("view-distance".into(), "12".into());
+        props.insert("online-mode".into(), "true".into());
+        Self::write_props(&dst, &props).map_err(|e| e.to_string())?;
+        Ok(clean)
     }
     pub fn create_instance(&self, raw_name: &str, gamemode: &str, difficulty: &str) -> Result<String, String> {
         let clean: String = raw_name.trim().chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_').collect();
@@ -183,16 +213,29 @@ impl ServerState {
             let rt = self.runtime_for(&inst_name).await;
             if *rt.running.read().await { return Err(format!("Instance '{inst_name}' is already running")); }
             let dir = self.resolve_instance_dir(&inst_name);
-            let exe_name = if cfg!(windows) { "bedrock_server.exe" } else { "bedrock_server" };
-            let exe = dir.join(exe_name);
-            if !exe.is_file() { return Err(format!("Bedrock binary not found at {}", exe.display())); }
+            let edition = Self::detect_edition(&dir);
+            let mut cmd = if edition == "java" {
+                let jar = dir.join("server.jar");
+                if !jar.is_file() { return Err(format!("Java server.jar not found at {}", jar.display())); }
+                let _ = fs::write(dir.join("eula.txt"), "eula=true\n");
+                let ram = self.cfg.read().await.java_ram_mb.max(512);
+                let mut c = Command::new("java");
+                c.args([format!("-Xms512M"), format!("-Xmx{ram}M"), "-jar".into(), "server.jar".into(), "nogui".into()]);
+                c
+            } else {
+                let exe_name = if cfg!(windows) { "bedrock_server.exe" } else { "bedrock_server" };
+                let exe = dir.join(exe_name);
+                if !exe.is_file() { return Err(format!("Bedrock binary not found at {}", exe.display())); }
+                let mut c = Command::new(&exe);
+                c.env("LD_LIBRARY_PATH", ".");
+                c
+            };
             *rt.stop_requested.write().await = false;
             *rt.running.write().await = true;
             *rt.ready.write().await = false;
             rt.players.write().await.clear();
-            Self::push_rt_log(&rt, format!("[BedrockForge] Starting '{inst_name}' in {}...", dir.display())).await;
-            let mut cmd = Command::new(&exe);
-            cmd.current_dir(&dir).env("LD_LIBRARY_PATH", ".").stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
+            Self::push_rt_log(&rt, format!("[VoxelPanel] Starting '{inst_name}' ({edition}) in {}...", dir.display())).await;
+            cmd.current_dir(&dir).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
             let mut child = cmd.spawn().map_err(|e| {
                 let r = rt.clone();
                 tokio::spawn(async move { *r.running.write().await = false; });
@@ -207,7 +250,9 @@ impl ServerState {
                 tokio::spawn(async move {
                     let mut lines = BufReader::new(out).lines();
                     while let Ok(Some(line)) = lines.next_line().await {
-                        if line.contains("Server started.") { *r.ready.write().await = true; }
+                        if line.contains("Server started.") || (line.contains("Done (") && line.contains("For help, type")) {
+                            *r.ready.write().await = true;
+                        }
                         if let Some(rest) = line.split("Player connected: ").nth(1) {
                             if let Some(name) = rest.split(',').next() {
                                 let n = name.trim().to_string();
@@ -216,6 +261,17 @@ impl ServerState {
                             }
                         } else if let Some(rest) = line.split("Player disconnected: ").nth(1) {
                             if let Some(name) = rest.split(',').next() {
+                                let n = name.trim();
+                                r.players.write().await.retain(|p| p != n);
+                            }
+                        } else if let Some(prefix) = line.split(" joined the game").next() {
+                            if let Some(name) = prefix.split_whitespace().last() {
+                                let n = name.trim().to_string();
+                                let mut pl = r.players.write().await;
+                                if !pl.contains(&n) { pl.push(n); }
+                            }
+                        } else if let Some(prefix) = line.split(" left the game").next() {
+                            if let Some(name) = prefix.split_whitespace().last() {
                                 let n = name.trim();
                                 r.players.write().await.retain(|p| p != n);
                             }
@@ -290,7 +346,8 @@ impl ServerState {
         sys.refresh_all();
         let disks = Disks::new_with_refreshed_list();
         let disk_free_gb = disks.iter().map(|d| d.available_space() / 1_073_741_824).max().unwrap_or(0);
-        StatusSnapshot { running: *rt.running.read().await, ready: *rt.ready.read().await, instance: inst, running_instances, players: rt.players.read().await.clone(), cpu_pct: sys.global_cpu_usage(), ram_used_mb: sys.used_memory() / 1_048_576, ram_total_mb: sys.total_memory() / 1_048_576, disk_free_gb }
+        let edition = Self::detect_edition(&self.resolve_instance_dir(&inst)).to_string();
+        StatusSnapshot { running: *rt.running.read().await, ready: *rt.ready.read().await, edition, instance: inst, running_instances, players: rt.players.read().await.clone(), cpu_pct: sys.global_cpu_usage(), ram_used_mb: sys.used_memory() / 1_048_576, ram_total_mb: sys.total_memory() / 1_048_576, disk_free_gb }
     }
 }
 fn copy_dir_recursive(src: &Path, dst: &Path) -> std::io::Result<()> {

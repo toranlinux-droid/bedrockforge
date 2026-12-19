@@ -111,9 +111,13 @@ pub struct BackupInfo {
 }
 
 pub fn create_backup(root: &Path, prefix: &str) -> Result<String, String> {
-    let worlds = root.join("worlds");
-    if !worlds.is_dir() {
-        return Err("No worlds/ directory found to back up".into());
+    let mut targets = Vec::new();
+    for d in ["worlds", "world", "world_nether", "world_the_end"] {
+        let p = root.join(d);
+        if p.is_dir() { targets.push(p); }
+    }
+    if targets.is_empty() {
+        return Err("No worlds/ or world/ directory found to back up".into());
     }
     let bak_dir = root.join("backups");
     fs::create_dir_all(&bak_dir).map_err(|e| e.to_string())?;
@@ -127,7 +131,8 @@ pub fn create_backup(root: &Path, prefix: &str) -> Result<String, String> {
     let mut zip = ZipWriter::new(file);
     let opts = SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
 
-    for entry in WalkDir::new(&worlds).into_iter().flatten() {
+    for t in &targets {
+    for entry in WalkDir::new(t).into_iter().flatten() {
         let p = entry.path();
         let rel = p.strip_prefix(root).unwrap_or(p).to_string_lossy().replace('\\', "/");
         if p.is_dir() {
@@ -139,6 +144,7 @@ pub fn create_backup(root: &Path, prefix: &str) -> Result<String, String> {
             f.read_to_end(&mut buf).map_err(|e| e.to_string())?;
             zip.write_all(&buf).map_err(|e| e.to_string())?;
         }
+    }
     }
     zip.finish().map_err(|e| e.to_string())?;
     Ok(fname)
@@ -255,4 +261,27 @@ pub fn restore_backup(root: &Path, filename: &str) -> Result<String, String> {
         }
     }
     Ok(format!("Restored backup {filename}"))
+}
+
+pub async fn download_paper_jar(root: &Path) -> Result<String, String> {
+    let client = reqwest::Client::builder()
+        .user_agent("VoxelPanel/40.0")
+        .build()
+        .map_err(|e| e.to_string())?;
+    let proj: serde_json::Value = client
+        .get("https://papermc.io")
+        .send().await.map_err(|e| e.to_string())?
+        .json().await.map_err(|e| e.to_string())?;
+    let ver = proj["versions"].as_array().and_then(|a| a.last()).and_then(|v| v.as_str()).ok_or("No PaperMC versions found")?;
+    let builds: serde_json::Value = client
+        .get(format!("https://papermc.io{ver}"))
+        .send().await.map_err(|e| e.to_string())?
+        .json().await.map_err(|e| e.to_string())?;
+    let build = builds["builds"].as_array().and_then(|a| a.last()).and_then(|b| b.as_u64()).ok_or("No PaperMC builds found")?;
+    let jar_name = format!("paper-{ver}-{build}.jar");
+    let dl_url = format!("https://papermc.io{ver}/builds/{build}/downloads/{jar_name}");
+    let bytes = client.get(&dl_url).send().await.map_err(|e| e.to_string())?.bytes().await.map_err(|e| e.to_string())?;
+    fs::write(root.join("server.jar"), &bytes).map_err(|e| e.to_string())?;
+    let _ = fs::write(root.join("eula.txt"), "eula=true\n");
+    Ok(format!("Downloaded PaperMC {ver} (build #{build}) as server.jar"))
 }

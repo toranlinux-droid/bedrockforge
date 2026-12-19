@@ -1,12 +1,12 @@
-<p align="center"><img src="assets/logo.png" width="140" alt="BedrockForge Logo"></p>
+<p align="center"><img src="assets/logo.png" width="140" alt="VoxelPanel Logo"></p>
 
-# BedrockForge (v39.0)
+# VoxelPanel (v40.0)
 
-> **Status Notice (Beta):** BedrockForge is currently in **Beta** (v20.0+). All releases prior to **v20.0** were **Alpha** builds. Expect active feature development and occasional rough edges as we work toward v37+.
+> **Status Notice (Beta):** VoxelPanel is currently in **Beta** (v20.0+). All releases prior to **v20.0** were **Alpha** builds. Expect active feature development and occasional rough edges as we work toward v37+.
 
 High-speed, compile-time-safe **Rust** control panel with a native desktop window (`tao` + `wry` WebKitGTK) and unified embedded Web UI for Minecraft Bedrock Dedicated Servers—built for ChromeOS, Arch Linux, Debian/Ubuntu, Fedora, Windows, and Docker.
 
-<p align="center"><img src="assets/preview.png" width="760" alt="BedrockForge Dashboard"></p>
+<p align="center"><img src="assets/preview.png" width="760" alt="VoxelPanel Dashboard"></p>
 
 ## Highlights
 - **Unified Rust Core + Native Desktop Window:** Rewritten from scratch in Rust (`tokio` + `axum` + `wry`) for instant startup, low RAM usage, and compile-time bug detection—opening as a native desktop window by default or running with `--headless` on servers and Docker.
@@ -20,7 +20,7 @@ High-speed, compile-time-safe **Rust** control panel with a native desktop windo
 - **Headless / Server Mode:** `~/mcserver/bedrockforge --headless` (listens on `0.0.0.0:8080`)
 - **Docker:** `docker compose -f docker/docker-compose.yml up -d --build`
 
-## v39.0 Update — Full Rust Rewrite & Native Desktop Window
+## v40.0 Update — Full Rust Rewrite & Native Desktop Window
 
 - Rewrote the backend and embedded control panel in **Rust** (`src/main.rs`, `src/server.rs`, `src/files.rs`, `src/api_extra.rs`) to eliminate runtime errors and cut memory usage.
 - Added a native desktop window (`tao` + `wry` / WebKitGTK) for desktop mode while sharing the exact same UI in `--headless` and Docker modes.

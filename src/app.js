@@ -131,6 +131,7 @@ async function saveCfg() {
     lan_broadcast: document.getElementById("c-lan").checked,
     discord_enabled: document.getElementById("c-dsc").checked,
     auto_backup_hours: Number(document.getElementById("bakAuto").value || 0),
+    java_ram_mb: Number(document.getElementById("s-jram").value || 2048),
     discord_webhook: document.getElementById("d-hook").value,
     discord_token: document.getElementById("d-tok").value,
     discord_channel: document.getElementById("d-chan").value,
@@ -143,7 +144,7 @@ async function saveCfg() {
 async function createInst() {
   const name = document.getElementById("newInstName").value.trim();
   if (!name) return;
-  const r = await api("/api/instance/create", { name, gamemode: document.getElementById("newInstMode").value, difficulty: document.getElementById("newInstDiff").value });
+  const r = await api("/api/instance/create", { name, edition: document.getElementById("newInstEd").value, gamemode: document.getElementById("newInstMode").value, difficulty: document.getElementById("newInstDiff").value });
   if (r.error) { alert(r.error); return; }
   document.getElementById("instModal").style.display = "none";
   document.getElementById("newInstName").value = "";
@@ -167,6 +168,7 @@ async function mkBak() { const r = await api("/api/backups/create", {}); alert(r
 async function restBak(file) { if (!confirm("Restore " + file + "? Current world will be archived first.")) return; const r = await api("/api/backups/restore", { file }); alert(r.message || r.error); }
 async function testDiscord() { await saveCfg(); const r = await api("/api/discord/test", {}); alert(r.message || r.error); }
 async function delBak(file) { if (!confirm("Delete " + file + "?")) return; await api("/api/backups/delete", { file }); loadBaks(); }
+async function updJava() { if (!confirm("Stop server and download latest PaperMC server.jar?")) return; const r = await api("/api/engine/java", {}); alert(r.message || r.error); }
 async function updEngine() { if (!confirm("Stop server and update Bedrock engine?")) return; const r = await api("/api/engine/update", {}); alert(r.message || r.error); }
 
 async function loadMods() {
@@ -213,6 +215,7 @@ async function init() {
   document.getElementById("c-lan").checked = init.cfg.lan_broadcast;
   document.getElementById("c-dsc").checked = !!init.cfg.discord_enabled;
   document.getElementById("bakAuto").value = String(init.cfg.auto_backup_hours || 0);
+  const jr = init.cfg.java_ram_mb || 2048; document.getElementById("s-jram").value = jr; document.getElementById("jram-v").textContent = jr;
   document.getElementById("d-hook").value = init.cfg.discord_webhook || "";
   document.getElementById("d-tok").value = init.cfg.discord_token || "";
   document.getElementById("d-chan").value = init.cfg.discord_channel || "";
@@ -229,6 +232,7 @@ async function tick() {
   const st = document.getElementById("st");
   st.textContent = s.ready ? "● ONLINE" : s.running ? "● STARTING" : "● OFFLINE";
   st.style.color = s.ready ? "#22c55e" : s.running ? "#f59e0b" : "#f43f5e";
+  const eb = document.getElementById("edBadge"); if (eb && s.edition) { eb.textContent = s.edition.toUpperCase(); eb.style.background = s.edition === "java" ? "#f59e0b" : "var(--acc)"; }
   document.getElementById("statPill").textContent = s.players.length + "p | " + (s.running_instances ? s.running_instances.length : 0) + " active";
   document.getElementById("telPill").textContent = "Host Telemetry: CPU " + s.cpu_pct.toFixed(0) + "%  |  RAM " + s.ram_used_mb + "/" + s.ram_total_mb + " MB  |  Disk Free " + s.disk_free_gb + " GB";
   const l = await api("/api/logs?since=" + since);

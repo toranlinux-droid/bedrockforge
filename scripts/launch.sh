@@ -13,4 +13,4 @@ sleep 0.2
 
 nohup "${APP_DIR}/bedrockforge" "$@" >/dev/null 2>&1 &
 disown || true
-echo "BedrockForge v39.0 launched in background."
+echo "VoxelPanel v40.0 launched in background."

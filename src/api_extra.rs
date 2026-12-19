@@ -135,16 +135,39 @@ pub async fn api_discord_test(State(st): State<Arc<ServerState>>) -> Json<Value>
 }
 
 #[derive(Deserialize)]
-pub struct CreateInstReq { pub name: String, pub gamemode: String, pub difficulty: String }
+pub struct CreateInstReq { pub name: String, pub gamemode: String, pub difficulty: String, #[serde(default)] pub edition: String }
 
 pub async fn api_instance_create(State(st): State<Arc<ServerState>>, Json(b): Json<CreateInstReq>) -> Json<Value> {
-    match st.create_instance(&b.name, &b.gamemode, &b.difficulty) {
+    let is_java = b.edition == "java";
+    let res = if is_java {
+        st.create_java_instance(&b.name, &b.gamemode, &b.difficulty)
+    } else {
+        st.create_instance(&b.name, &b.gamemode, &b.difficulty)
+    };
+    match res {
         Ok(clean) => {
+            if is_java {
+                let dir = st.resolve_instance_dir(&clean);
+                if let Err(e) = files::download_paper_jar(&dir).await {
+                    return Json(json!({ "error": format!("Created folder but PaperMC download failed: {e}") }));
+                }
+            }
             *st.current_instance.write().await = clean.clone();
             st.cfg.write().await.instance = clean.clone();
             st.save_cfg().await;
             Json(json!({ "ok": true, "instance": clean, "instances": st.list_instances() }))
         }
+        Err(e) => Json(json!({ "error": e })),
+    }
+}
+
+pub async fn api_engine_java(State(st): State<Arc<ServerState>>) -> Json<Value> {
+    if st.is_active_running().await {
+        return Json(json!({ "error": "Stop the server before updating PaperMC server.jar" }));
+    }
+    let dir = st.active_dir().await;
+    match files::download_paper_jar(&dir).await {
+        Ok(msg) => Json(json!({ "message": msg })),
         Err(e) => Json(json!({ "error": e })),
     }
 }
