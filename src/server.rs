@@ -130,8 +130,9 @@ impl ServerState {
         let dst = self.servers_dir.join(&clean);
         if dst.exists() { return Err(format!("Instance '{clean}' already exists")); }
         fs::create_dir_all(&dst).map_err(|e| e.to_string())?;
-        let skip = ["worlds", "backups", "bedrockforge", "gui.py", "panel_config.json"];
-        if let Ok(rd) = fs::read_dir(&self.home_dir) {
+        let skip = ["worlds", "backups", "voxelpanel", "bedrockforge", "gui.py", "panel_config.json", "voxelpanel.json"];
+        let tpl = self.servers_dir.join("bedrock-server");
+        if let Ok(rd) = fs::read_dir(&tpl) {
             for e in rd.flatten() {
                 let name = e.file_name().to_string_lossy().to_string();
                 if skip.contains(&name.as_str()) || name.starts_with("worlds_pre_restore") { continue; }

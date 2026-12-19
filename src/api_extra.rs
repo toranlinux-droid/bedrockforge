@@ -149,7 +149,7 @@ pub async fn api_instance_create(State(st): State<Arc<ServerState>>, Json(b): Js
         Ok(clean) => {
             let dir = st.resolve_instance_dir(&clean);
             let _ = fs::write(dir.join("voxelpanel.json"), json!({"edition": if is_java {"java"} else {"bedrock"}, "software": sw}).to_string());
-            if sw != "bds" {
+            if sw != "bds" || !dir.join("bedrock_server").is_file() {
                 if sw == "pmmp" { let _ = fs::remove_file(dir.join("bedrock_server")); }
                 if let Err(e) = crate::engines::install_software(&dir, &sw).await {
                     return Json(json!({ "error": format!("Created folder but download failed: {e}") }));
