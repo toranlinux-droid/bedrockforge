@@ -175,3 +175,14 @@ pub async fn api_engine_java(State(st): State<Arc<ServerState>>) -> Json<Value> 
         Err(e) => Json(json!({ "error": e })),
     }
 }
+
+pub async fn api_mods_geyser(State(st): State<Arc<ServerState>>) -> Json<Value> {
+    let dir = st.active_dir().await;
+    if ServerState::detect_edition(&dir) != "java" {
+        return Json(json!({ "error": "GeyserMC + Floodgate is for Java (PaperMC / Purpur) servers" }));
+    }
+    match crate::engines::install_geyser_crossplay(&dir).await {
+        Ok(msg) => Json(json!({ "message": msg })),
+        Err(e) => Json(json!({ "error": e })),
+    }
+}

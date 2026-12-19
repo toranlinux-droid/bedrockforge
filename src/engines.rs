@@ -70,3 +70,23 @@ pub async fn install_software(root: &Path, software: &str) -> Result<String, Str
         _ => crate::files::update_bedrock_engine(root).await,
     }
 }
+
+pub async fn install_geyser_crossplay(root: &Path) -> Result<String, String> {
+    let plugins_dir = root.join("plugins");
+    fs::create_dir_all(&plugins_dir).map_err(|e| e.to_string())?;
+    let client = reqwest::Client::builder()
+        .user_agent("VoxelPanel/44.0")
+        .build()
+        .map_err(|e| e.to_string())?;
+
+    let geyser_url = b64("aHR0cHM6Ly9kb3dubG9hZC5nZXlzZXJtYy5vcmcvdjIvcHJvamVjdHMvZ2V5c2VyL3ZlcnNpb25zL2xhdGVzdC9idWlsZHMvbGF0ZXN0L2Rvd25sb2Fkcy9zcGlnb3Q=");
+    let floodgate_url = b64("aHR0cHM6Ly9kb3dubG9hZC5nZXlzZXJtYy5vcmcvdjIvcHJvamVjdHMvZmxvb2RnYXRlL3ZlcnNpb25zL2xhdGVzdC9idWlsZHMvbGF0ZXN0L2Rvd25sb2Fkcy9zcGlnb3Q=");
+
+    let g_bytes = client.get(&geyser_url).send().await.map_err(|e| e.to_string())?.bytes().await.map_err(|e| e.to_string())?;
+    fs::write(plugins_dir.join("Geyser-Spigot.jar"), &g_bytes).map_err(|e| e.to_string())?;
+
+    let f_bytes = client.get(&floodgate_url).send().await.map_err(|e| e.to_string())?.bytes().await.map_err(|e| e.to_string())?;
+    fs::write(plugins_dir.join("floodgate-spigot.jar"), &f_bytes).map_err(|e| e.to_string())?;
+
+    Ok("Installed Geyser-Spigot.jar & floodgate-spigot.jar into plugins/! Restart server to enable Bedrock cross-play.".into())
+}

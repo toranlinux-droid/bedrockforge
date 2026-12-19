@@ -233,11 +233,12 @@ fn main() {
                 .route("/api/files/delete", post(api_files_delete))
                 .route("/api/mods", get(api_extra::api_mods_list))
                 .route("/api/mods/install", post(api_extra::api_mods_install))
+                .route("/api/mods/geyser", post(api_extra::api_mods_geyser))
                 .route("/api/net", get(api_extra::api_net_info))
                 .with_state(st);
 
             let listener = tokio::net::TcpListener::bind(&addr_clone).await.expect("Failed to bind port");
-            println!("VoxelPanel v43.0.0-beta running on http://{addr_clone}");
+            println!("VoxelPanel v44.0.0-beta running on http://{addr_clone}");
             axum::serve(listener, app).await.unwrap();
         });
     });

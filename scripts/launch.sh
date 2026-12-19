@@ -13,4 +13,4 @@ sleep 0.2
 
 nohup "${APP_DIR}/voxelpanel" "$@" >/dev/null 2>&1 &
 disown || true
-echo "VoxelPanel v43.0 launched in background."
+echo "VoxelPanel v44.0 launched in background."
