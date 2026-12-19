@@ -8,9 +8,10 @@ if [ ! -x "${APP_DIR}/voxelpanel" ]; then
 fi
 
 pkill -9 -x voxelpanel 2>/dev/null || true
-pkill -f "python3.*gui.py" 2>/dev/null || true
 sleep 0.2
 
+export GDK_BACKEND=x11
+export WEBKIT_DISABLE_COMPOSITING_MODE=1
 nohup "${APP_DIR}/voxelpanel" "$@" >/dev/null 2>&1 &
 disown || true
 echo "VoxelPanel v44.0 launched in background."
