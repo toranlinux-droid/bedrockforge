@@ -331,14 +331,14 @@ impl ServerState {
                                 let n = name.trim();
                                 r.players.write().await.retain(|p| p != n);
                             }
-                        } else if let Some(prefix) = line.split(" joined the game").next() {
-                            if let Some(name) = prefix.split_whitespace().last() {
+                        } else if line.contains(" joined the game") {
+                            if let Some(name) = line.split(" joined the game").next().and_then(|p| p.split_whitespace().last()) {
                                 let n = name.trim().to_string();
                                 let mut pl = r.players.write().await;
                                 if !pl.contains(&n) { pl.push(n); }
                             }
-                        } else if let Some(prefix) = line.split(" left the game").next() {
-                            if let Some(name) = prefix.split_whitespace().last() {
+                        } else if line.contains(" left the game") {
+                            if let Some(name) = line.split(" left the game").next().and_then(|p| p.split_whitespace().last()) {
                                 let n = name.trim();
                                 r.players.write().await.retain(|p| p != n);
                             }
