@@ -1,6 +1,6 @@
 <p align="center"><img src="assets/logo.png" width="140" alt="VoxelPanel Logo"></p>
 
-# VoxelPanel (v42.0)
+# VoxelPanel (v43.0)
 
 > **Status Notice (Beta):** VoxelPanel (formerly BedrockForge) is currently in **Beta** (`v20.0+`). All releases prior to **`v20.0`** were **Alpha** builds. Expect active feature development and occasional rough edges as we continue expanding multi-edition support.
 
@@ -22,7 +22,7 @@ High-speed, compile-time-safe **Rust** control panel with a native desktop windo
 - **Docker:** `docker compose -f docker/docker-compose.yml up -d --build`
 
 ## Release History Highlights
-- **v42.0 (Beta):** Rebranded from BedrockForge to **VoxelPanel**; overhauled UI with custom themed modals, non-blocking toast notifications, live online player action cards, and edition-aware controls.
+- **v43.0 (Beta):** Rebranded from BedrockForge to **VoxelPanel**; overhauled UI with custom themed modals, non-blocking toast notifications, live online player action cards, and edition-aware controls.
 - **v40.0–v41.0 (Beta):** Added **Java Edition (PaperMC)** server support, JVM Max RAM slider, automatic Bedrock/Java command translation, and background Discord/Auto-Backup workers.
 - **v37.0–v39.0 (Beta):** Full rewrite in **Rust** with native WebKitGTK desktop window, concurrent multi-instance server runner, and Pterodactyl-style File Manager.
 - **v20.0–v36.4 (Beta) & v1–v19 (Alpha):** Legacy Python/Tkinter builds.

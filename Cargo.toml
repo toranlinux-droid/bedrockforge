@@ -1,6 +1,6 @@
 [package]
 name = "voxelpanel"
-version = "42.0.0"
+version = "43.0.0"
 edition = "2024"
 
 [features]
@@ -17,5 +17,6 @@ reqwest = { version = "0.12", default-features = false, features = ["json", "rus
 zip = { version = "2", default-features = false, features = ["deflate"] }
 walkdir = "2"
 rand = "0.9"
+base64 = "0.22"
 tao = { version = "0.31", optional = true }
 wry = { version = "0.48", optional = true }

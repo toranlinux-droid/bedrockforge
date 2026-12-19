@@ -1,3 +1,4 @@
+mod engines;
 mod discord;
 mod api_extra;
 mod files;
@@ -236,7 +237,7 @@ fn main() {
                 .with_state(st);
 
             let listener = tokio::net::TcpListener::bind(&addr_clone).await.expect("Failed to bind port");
-            println!("VoxelPanel v42.0.0-beta running on http://{addr_clone}");
+            println!("VoxelPanel v43.0.0-beta running on http://{addr_clone}");
             axum::serve(listener, app).await.unwrap();
         });
     });

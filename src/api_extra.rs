@@ -135,10 +135,11 @@ pub async fn api_discord_test(State(st): State<Arc<ServerState>>) -> Json<Value>
 }
 
 #[derive(Deserialize)]
-pub struct CreateInstReq { pub name: String, pub gamemode: String, pub difficulty: String, #[serde(default)] pub edition: String }
+pub struct CreateInstReq { pub name: String, pub gamemode: String, pub difficulty: String, #[serde(default)] pub edition: String, #[serde(default)] pub software: String }
 
 pub async fn api_instance_create(State(st): State<Arc<ServerState>>, Json(b): Json<CreateInstReq>) -> Json<Value> {
     let is_java = b.edition == "java";
+    let sw = if b.software.is_empty() { if is_java { "paper".into() } else { "bds".into() } } else { b.software.clone() };
     let res = if is_java {
         st.create_java_instance(&b.name, &b.gamemode, &b.difficulty)
     } else {
@@ -146,10 +147,12 @@ pub async fn api_instance_create(State(st): State<Arc<ServerState>>, Json(b): Js
     };
     match res {
         Ok(clean) => {
-            if is_java {
-                let dir = st.resolve_instance_dir(&clean);
-                if let Err(e) = files::download_paper_jar(&dir).await {
-                    return Json(json!({ "error": format!("Created folder but PaperMC download failed: {e}") }));
+            let dir = st.resolve_instance_dir(&clean);
+            let _ = fs::write(dir.join("voxelpanel.json"), json!({"edition": if is_java {"java"} else {"bedrock"}, "software": sw}).to_string());
+            if sw != "bds" {
+                if sw == "pmmp" { let _ = fs::remove_file(dir.join("bedrock_server")); }
+                if let Err(e) = crate::engines::install_software(&dir, &sw).await {
+                    return Json(json!({ "error": format!("Created folder but download failed: {e}") }));
                 }
             }
             *st.current_instance.write().await = clean.clone();
@@ -166,7 +169,8 @@ pub async fn api_engine_java(State(st): State<Arc<ServerState>>) -> Json<Value> 
         return Json(json!({ "error": "Stop the server before updating PaperMC server.jar" }));
     }
     let dir = st.active_dir().await;
-    match files::download_paper_jar(&dir).await {
+    let sw = ServerState::detect_software(&dir);
+    match crate::engines::install_software(&dir, &sw).await {
         Ok(msg) => Json(json!({ "message": msg })),
         Err(e) => Json(json!({ "error": e })),
     }

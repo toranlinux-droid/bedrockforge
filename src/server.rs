@@ -18,7 +18,7 @@ impl Default for ServerConfig {
 }
 #[derive(Debug, Clone, Serialize)]
 pub struct StatusSnapshot {
-    pub running: bool, pub ready: bool, pub edition: String, pub instance: String, pub running_instances: Vec<String>,
+    pub running: bool, pub ready: bool, pub edition: String, pub software: String, pub instance: String, pub running_instances: Vec<String>,
     pub players: Vec<String>, pub cpu_pct: f32, pub ram_used_mb: u64, pub ram_total_mb: u64, pub disk_free_gb: u64,
 }
 pub struct InstanceRuntime {
@@ -63,8 +63,19 @@ impl ServerState {
         let inst = self.current_instance.read().await.clone();
         self.resolve_instance_dir(&inst)
     }
+    pub fn detect_software(dir: &Path) -> String {
+        if let Ok(txt) = fs::read_to_string(dir.join("voxelpanel.json")) {
+            if let Ok(v) = serde_json::from_str::<serde_json::Value>(&txt) {
+                if let Some(s) = v["software"].as_str() { return s.to_string(); }
+            }
+        }
+        if dir.join("PocketMine-MP.phar").is_file() { "pmmp".into() }
+        else if dir.join("server.jar").is_file() || dir.join("eula.txt").is_file() { "paper".into() }
+        else { "bds".into() }
+    }
     pub fn detect_edition(dir: &Path) -> &'static str {
-        if dir.join("server.jar").is_file() || dir.join("eula.txt").is_file() { "java" } else { "bedrock" }
+        let sw = Self::detect_software(dir);
+        if matches!(sw.as_str(), "paper" | "purpur" | "fabric" | "vanilla") { "java" } else { "bedrock" }
     }
     pub fn resolve_instance_dir(&self, name: &str) -> PathBuf {
         if name.is_empty() || name == "default" {
@@ -246,7 +257,15 @@ impl ServerState {
             if *rt.running.read().await { return Err(format!("Instance '{inst_name}' is already running")); }
             let dir = self.resolve_instance_dir(&inst_name);
             let edition = Self::detect_edition(&dir);
-            let mut cmd = if edition == "java" {
+            let sw = Self::detect_software(&dir);
+            let mut cmd = if sw == "pmmp" {
+                let phar = dir.join("PocketMine-MP.phar");
+                if !phar.is_file() { return Err("PocketMine-MP.phar not found".into()); }
+                let php = if dir.join("bin/php7/bin/php").is_file() { dir.join("bin/php7/bin/php").to_string_lossy().to_string() } else { "php".into() };
+                let mut c = Command::new(php);
+                c.args(["PocketMine-MP.phar", "--no-wizard"]);
+                c
+            } else if edition == "java" {
                 let jar = dir.join("server.jar");
                 if !jar.is_file() { return Err(format!("Java server.jar not found at {}", jar.display())); }
                 let _ = fs::write(dir.join("eula.txt"), "eula=true\n");
@@ -378,8 +397,10 @@ impl ServerState {
         sys.refresh_all();
         let disks = Disks::new_with_refreshed_list();
         let disk_free_gb = disks.iter().map(|d| d.available_space() / 1_073_741_824).max().unwrap_or(0);
-        let edition = Self::detect_edition(&self.resolve_instance_dir(&inst)).to_string();
-        StatusSnapshot { running: *rt.running.read().await, ready: *rt.ready.read().await, edition, instance: inst, running_instances, players: rt.players.read().await.clone(), cpu_pct: sys.global_cpu_usage(), ram_used_mb: sys.used_memory() / 1_048_576, ram_total_mb: sys.total_memory() / 1_048_576, disk_free_gb }
+        let d = self.resolve_instance_dir(&inst);
+        let edition = Self::detect_edition(&d).to_string();
+        let software = Self::detect_software(&d);
+        StatusSnapshot { running: *rt.running.read().await, ready: *rt.ready.read().await, edition, software, instance: inst, running_instances, players: rt.players.read().await.clone(), cpu_pct: sys.global_cpu_usage(), ram_used_mb: sys.used_memory() / 1_048_576, ram_total_mb: sys.total_memory() / 1_048_576, disk_free_gb }
     }
 }
 fn copy_dir_recursive(src: &Path, dst: &Path) -> std::io::Result<()> {
