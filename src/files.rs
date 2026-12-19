@@ -269,17 +269,17 @@ pub async fn download_paper_jar(root: &Path) -> Result<String, String> {
         .build()
         .map_err(|e| e.to_string())?;
     let proj: serde_json::Value = client
-        .get("https://papermc.io")
+        .get("https://api.papermc.io/v2/projects/paper")
         .send().await.map_err(|e| e.to_string())?
         .json().await.map_err(|e| e.to_string())?;
     let ver = proj["versions"].as_array().and_then(|a| a.last()).and_then(|v| v.as_str()).ok_or("No PaperMC versions found")?;
     let builds: serde_json::Value = client
-        .get(format!("https://papermc.io{ver}"))
+        .get(format!("https://api.papermc.io/v2/projects/paper/versions/{ver}"))
         .send().await.map_err(|e| e.to_string())?
         .json().await.map_err(|e| e.to_string())?;
     let build = builds["builds"].as_array().and_then(|a| a.last()).and_then(|b| b.as_u64()).ok_or("No PaperMC builds found")?;
     let jar_name = format!("paper-{ver}-{build}.jar");
-    let dl_url = format!("https://papermc.io{ver}/builds/{build}/downloads/{jar_name}");
+    let dl_url = format!("https://api.papermc.io/v2/projects/paper/versions/{ver}/builds/{build}/downloads/{jar_name}");
     let bytes = client.get(&dl_url).send().await.map_err(|e| e.to_string())?.bytes().await.map_err(|e| e.to_string())?;
     fs::write(root.join("server.jar"), &bytes).map_err(|e| e.to_string())?;
     let _ = fs::write(root.join("eula.txt"), "eula=true\n");
