@@ -14,4 +14,4 @@ export GDK_BACKEND=x11
 export WEBKIT_DISABLE_COMPOSITING_MODE=1
 nohup "${APP_DIR}/voxelpanel" "$@" >/dev/null 2>&1 &
 disown || true
-echo "VoxelPanel v46.0 launched in background."
+echo "VoxelPanel v47.0 launched in background."

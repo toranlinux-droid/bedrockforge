@@ -1,25 +1,16 @@
 services:
-  bedrockforge:
+  voxelpanel:
     build:
       context: ..
       dockerfile: docker/Dockerfile
-    container_name: bedrockforge
-    restart: unless-stopped
-    environment:
-      VOXELPANEL_PIN: "${VOXELPANEL_PIN:-change-me-to-a-strong-random-pin}"
-      VOXELPANEL_HOST: "0.0.0.0"
-      VOXELPANEL_PORT: "${VOXELPANEL_PORT:-8080}"
-      VOXELPANEL_SERVER: "${VOXELPANEL_SERVER:-default}"
+    env_file:
+      - .env
     ports:
-      - "19132:19132/udp"
-      - "19133:19133/udp"
-      - "${VOXELPANEL_PORT:-8080}:${VOXELPANEL_PORT:-8080}/tcp"
+      - "${VOXELPANEL_PORT:-8080}:8080"
+      - "${VOXELPANEL_GAME_PORT:-19132}:${VOXELPANEL_GAME_PORT:-19132}/udp"
+      - "${VOXELPANEL_GAME_PORT:-25565}:${VOXELPANEL_GAME_PORT:-25565}/tcp"
     volumes:
-      - mcserver:/root/mcserver
-      - voxelpanel_servers:/root/voxelpanel_servers
-      - xbox:/root/xbox
-
+      - voxelpanel_data:/data
+    restart: unless-stopped
 volumes:
-  mcserver:
-  voxelpanel_servers:
-  xbox:
+  voxelpanel_data:

@@ -1,3 +1,4 @@
+mod auth;
 mod tunnel;
 mod engines;
 mod discord;
@@ -43,7 +44,14 @@ async fn index() -> Html<&'static str> { Html(UI_HTML) }
 
 async fn api_init(State(st): State<Arc<ServerState>>) -> Json<Value> {
     let cfg = st.cfg.read().await.clone();
-    Json(json!({ "cfg": cfg, "instances": st.list_instances() }))
+    let hostname = std::env::var("VOXELPANEL_HOSTNAME").unwrap_or_default();
+    let game_port = std::env::var("VOXELPANEL_GAME_PORT").unwrap_or_default();
+    let max_ram = std::env::var("VOXELPANEL_MAX_RAM").ok().and_then(|v| v.parse::<u64>().ok()).unwrap_or(12288);
+    Json(json!({
+        "cfg": cfg,
+        "instances": st.list_instances(),
+        "host": { "hostname": hostname, "game_port": game_port, "max_ram": max_ram, "pin_enabled": auth::configured_pin().is_some() }
+    }))
 }
 
 async fn api_status(State(st): State<Arc<ServerState>>) -> Json<Value> {
@@ -225,6 +233,7 @@ fn main() {
                 .route("/", get(index))
                 .route("/app.js", get(app_js))
                 .route("/logo.png", get(api_extra::logo_png))
+                .route("/api/login", post(auth::api_login))
                 .route("/api/init", get(api_init))
                 .route("/api/status", get(api_status))
                 .route("/api/logs", get(api_logs))
@@ -258,10 +267,11 @@ fn main() {
                 .route("/api/tunnel/start", post(api_tunnel_start))
                 .route("/api/tunnel/stop", post(api_tunnel_stop))
                 .with_state(st)
-                .layer(axum::Extension(ts));
+                .layer(axum::Extension(ts))
+                .layer(axum::middleware::from_fn(auth::guard));
 
             let listener = tokio::net::TcpListener::bind(&addr_clone).await.expect("Failed to bind port");
-            println!("VoxelPanel v46.0.0-beta running on http://{addr_clone}");
+            println!("VoxelPanel v47.0.0-beta running on http://{addr_clone}");
             axum::serve(listener, app).await.unwrap();
         });
     });

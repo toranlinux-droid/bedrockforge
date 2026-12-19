@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><title>VoxelPanel v46.0 Beta</title><style>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>VoxelPanel v47.0 Beta</title><style>
 :root{--bg:#06080d;--side:#0b0f17;--card:#101622;--card2:#151d2c;--acc:#00f5d4;--brd:#1e293b;--txt:#e2e8f0;--mut:#94a3b8}
 *{box-sizing:border-box;user-select:none}input,textarea,select{user-select:text;font-family:inherit}
 ::-webkit-scrollbar{width:7px;height:7px}::-webkit-scrollbar-thumb{background:#263244;border-radius:99px}::-webkit-scrollbar-thumb:hover{background:var(--acc)}
@@ -39,7 +39,7 @@ h3{margin:16px 0 8px;font-size:11.5px;font-weight:800;color:var(--mut);letter-sp
 .toast{background:var(--card2);border:1px solid var(--acc);color:#fff;padding:10px 16px;border-radius:12px;font-size:12.5px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.5);animation:fadeUp .18s ease-out}.toast.err{border-color:#f43f5e;color:#fecdd3}
 </style></head><body>
 <aside><div class="brand"><img src="/logo.png" alt=""><span>VOXELPANEL</span></div>
-<div class="ver">v46.0 <span class="badge">BETA</span></div><div id="navInd"></div>
+<div class="ver">v47.0 <span class="badge">BETA</span></div><div id="navInd"></div>
 <div class="nav act" data-i="0" data-pg="con">▸ <span data-l="0">Console</span></div>
 <div class="nav" data-i="1" data-pg="sl">◈ <span data-l="1">Sliders</span></div>
 <div class="nav" data-i="2" data-pg="dsc">◉ <span data-l="2">Discord</span></div>
@@ -54,7 +54,7 @@ h3{margin:16px 0 8px;font-size:11.5px;font-weight:800;color:var(--mut);letter-sp
 <select id="instSel" class="pill-sel"></select><button class="btn p" style="padding:5px 11px" onclick="openNewInst()">+ New</button>
 <select id="themeSel" class="pill-sel"><option>Cyber Teal</option><option>Emerald Creeper</option><option>Amethyst Purple</option><option>Crimson Nether</option><option>Gold Bastion</option></select>
 <select id="langSel" class="pill-sel"><option>EN</option><option>NO</option><option>ES</option><option>FR</option><option>DE</option><option>PT</option><option>IT</option><option>NL</option><option>PL</option><option>SV</option><option>DA</option><option>FI</option><option>TR</option><option>RU</option><option>UK</option><option>JA</option><option>KO</option><option>ZH</option><option>HI</option><option>AR</option><option>VI</option><option>ID</option><option>CS</option><option>RO</option></select>
-<span id="statPill" class="stat-pill">0p | 0 active</span></div>
+<span id="hostPill" class="stat-pill" style="display:none;color:var(--acc);cursor:pointer" title="Click to copy server address" onclick="copyTxt(this.textContent)"></span><span id="statPill" class="stat-pill">0p | 0 active</span></div>
 <div class="row"><button id="btnStart" class="btn g" onclick="srvAct('/api/start',this)" data-u="0">Start</button><button id="btnStop" class="btn r" onclick="srvAct('/api/stop',this)" data-u="1">Stop</button></div></header>
 <div id="body"><div id="pg-con" class="card act"><div class="sec-hd"><h2 data-l="0">Console</h2><div class="row">
 <button class="btn" onclick="cmd('time set day')" data-u="3">Day</button><button class="btn" onclick="cmd('weather clear')" data-u="4">Clear</button>

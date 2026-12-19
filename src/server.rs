@@ -258,6 +258,14 @@ impl ServerState {
             let rt = self.runtime_for(&inst_name).await;
             if *rt.running.read().await { return Err(format!("Instance '{inst_name}' is already running")); }
             let dir = self.resolve_instance_dir(&inst_name);
+            if let Ok(gp) = std::env::var("VOXELPANEL_GAME_PORT") {
+                let gp = gp.trim().to_string();
+                if !gp.is_empty() {
+                    let mut p = Self::read_props(&dir);
+                    p.insert("server-port".into(), gp);
+                    let _ = Self::write_props(&dir, &p);
+                }
+            }
             let edition = Self::detect_edition(&dir);
             let sw = Self::detect_software(&dir);
             let mut cmd = if sw == "pumpkin" {
@@ -276,7 +284,8 @@ impl ServerState {
                 let jar = dir.join("server.jar");
                 if !jar.is_file() { return Err(format!("Java server.jar not found at {}", jar.display())); }
                 let _ = fs::write(dir.join("eula.txt"), "eula=true\n");
-                let ram = self.cfg.read().await.java_ram_mb.max(512);
+                let max_cap = std::env::var("VOXELPANEL_MAX_RAM").ok().and_then(|v| v.parse::<u64>().ok()).unwrap_or(16384);
+                let ram = self.cfg.read().await.java_ram_mb.max(512).min(max_cap);
                 let mut c = Command::new("java");
                 c.args([format!("-Xms512M"), format!("-Xmx{ram}M"), "-jar".into(), "server.jar".into(), "nogui".into()]);
                 c
