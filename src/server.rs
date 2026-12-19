@@ -69,13 +69,14 @@ impl ServerState {
                 if let Some(s) = v["software"].as_str() { return s.to_string(); }
             }
         }
-        if dir.join("PocketMine-MP.phar").is_file() { "pmmp".into() }
+        if dir.join("pumpkin").is_file() || dir.join("pumpkin.exe").is_file() { "pumpkin".into() }
+        else if dir.join("PocketMine-MP.phar").is_file() { "pmmp".into() }
         else if dir.join("server.jar").is_file() || dir.join("eula.txt").is_file() { "paper".into() }
         else { "bds".into() }
     }
     pub fn detect_edition(dir: &Path) -> &'static str {
         let sw = Self::detect_software(dir);
-        if matches!(sw.as_str(), "paper" | "purpur" | "fabric" | "vanilla") { "java" } else { "bedrock" }
+        if matches!(sw.as_str(), "paper" | "purpur" | "fabric" | "vanilla" | "pumpkin") { "java" } else { "bedrock" }
     }
     pub fn resolve_instance_dir(&self, name: &str) -> PathBuf {
         if name.is_empty() || name == "default" {
@@ -259,7 +260,12 @@ impl ServerState {
             let dir = self.resolve_instance_dir(&inst_name);
             let edition = Self::detect_edition(&dir);
             let sw = Self::detect_software(&dir);
-            let mut cmd = if sw == "pmmp" {
+            let mut cmd = if sw == "pumpkin" {
+                let pbin = if cfg!(windows) { "pumpkin.exe" } else { "pumpkin" };
+                let exe = dir.join(pbin);
+                if !exe.is_file() { return Err("PumpkinMC binary not found".into()); }
+                Command::new(&exe)
+            } else if sw == "pmmp" {
                 let phar = dir.join("PocketMine-MP.phar");
                 if !phar.is_file() { return Err("PocketMine-MP.phar not found".into()); }
                 let php = if dir.join("bin/php7/bin/php").is_file() { dir.join("bin/php7/bin/php").to_string_lossy().to_string() } else { "php".into() };

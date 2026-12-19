@@ -13,6 +13,29 @@ pub async fn install_software(root: &Path, software: &str) -> Result<String, Str
         .map_err(|e| e.to_string())?;
 
     match software {
+        "pumpkin" => {
+            let api = b64("aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9yZXBvcy9QdW1wa2luLU1DL1B1bXBraW4vcmVsZWFzZXM/cGVyX3BhZ2U9MQ==");
+            let rels: Vec<serde_json::Value> = client.get(&api).send().await.map_err(|e| e.to_string())?.json().await.map_err(|e| e.to_string())?;
+            let rel = rels.first().ok_or("No PumpkinMC releases found")?;
+            let assets = rel["assets"].as_array().ok_or("No PumpkinMC assets")?;
+            let arch = if cfg!(target_arch = "aarch64") { "aarch64" } else { "x86_64" };
+            let os_tag = if cfg!(windows) { "windows" } else { "linux" };
+            let asset = assets.iter().find(|a| {
+                let n = a["name"].as_str().unwrap_or("").to_lowercase();
+                n.contains(os_tag) && n.contains(arch) && !n.ends_with(".sha256")
+            }).ok_or("No matching PumpkinMC binary for this OS/arch")?;
+            let dl = asset["browser_download_url"].as_str().ok_or("Missing download URL")?;
+            let bytes = client.get(dl).send().await.map_err(|e| e.to_string())?.bytes().await.map_err(|e| e.to_string())?;
+            let bin_name = if cfg!(windows) { "pumpkin.exe" } else { "pumpkin" };
+            let dst = root.join(bin_name);
+            fs::write(&dst, &bytes).map_err(|e| e.to_string())?;
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                let _ = fs::set_permissions(&dst, fs::Permissions::from_mode(0o755));
+            }
+            Ok(format!("Installed PumpkinMC ({})", asset["name"].as_str().unwrap_or("binary")))
+        }
         "paper" => {
             let api = b64("aHR0cHM6Ly9hcGkucGFwZXJtYy5pby92Mi9wcm9qZWN0cy9wYXBlcg==");
             let proj: serde_json::Value = client.get(&api).send().await.map_err(|e| e.to_string())?.json().await.map_err(|e| e.to_string())?;

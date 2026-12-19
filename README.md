@@ -1,6 +1,6 @@
 <p align="center"><img src="assets/logo.png" width="140" alt="VoxelPanel Logo"></p>
 
-# VoxelPanel (v45.0)
+# VoxelPanel (v46.0)
 
 > **Status Notice (Beta):** VoxelPanel (formerly BedrockForge) is currently in **Beta** (`v20.0+`). All releases prior to **`v20.0`** were **Alpha** builds. Expect active feature development and occasional rough edges as we continue expanding multi-edition support.
 
@@ -8,7 +8,7 @@ High-speed, compile-time-safe **Rust** control panel with a native desktop windo
 
 <p align="center"><img src="assets/preview.png" width="760" alt="VoxelPanel Dashboard"></p>
 
-## Supported Server Softwares (6 Flavors)
+## Supported Server Softwares (7 Flavors)
 Create and run isolated servers across both editions with one click from the **`+ New`** modal:
 
 | Edition | Software | Engine / Runtime | Best For |
@@ -19,6 +19,7 @@ Create and run isolated servers across both editions with one click from the **`
 | **Java** | **Purpur** | Java 21 `server.jar` (`TCP 25565`) | Paper fork with deep gameplay & entity customization |
 | **Java** | **Fabric** | Java 21 `fabric-server-launch.jar` | Lightweight modern Java modding |
 | **Java** | **Vanilla Java** | Official Mojang `server.jar` | Pure unmodded official Java Edition server |
+| **Java / Cross** | **PumpkinMC** | Native Rust binary (`TCP 25565`) | Ultra-fast Rust server engine with zero JVM overhead |
 
 ## Highlights
 - **1-Click GeyserMC + Floodgate Cross-Play:** Install `Geyser-Spigot.jar` and `floodgate-spigot.jar` into any PaperMC or Purpur server with one click so Bedrock players (Xbox, PlayStation, Switch, Mobile, Windows) can join your Java server seamlessly.
@@ -34,7 +35,7 @@ Create and run isolated servers across both editions with one click from the **`
 - **Docker:** `docker compose -f docker/docker-compose.yml up -d --build`
 
 ## Release History Highlights
-- **v45.0 (Beta):** Added **1-Click GeyserMC + Floodgate Cross-Play** installer for PaperMC/Purpur Java servers and updated documentation for all 6 server softwares.
+- **v46.0 (Beta):** Added **1-Click GeyserMC + Floodgate Cross-Play** installer for PaperMC/Purpur Java servers and updated documentation for all 6 server softwares.
 - **v43.0 (Beta):** Added multi-software server creation across **Bedrock** (Official BDS, PocketMine-MP) and **Java** (PaperMC, Purpur, Fabric, Vanilla Java).
 - **v42.0 (Beta):** Rebranded from BedrockForge to **VoxelPanel**; overhauled UI with custom themed modals, non-blocking toast notifications, live online player action cards, and edition-aware controls.
 - **v40.0–v41.0 (Beta):** Added Java Edition server support, JVM Max RAM slider, automatic Bedrock/Java command translation, and background Discord/Auto-Backup workers.
